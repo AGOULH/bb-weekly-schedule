@@ -5198,8 +5198,21 @@ function dsPrintEn(sec){
     c={...c,dt:dsNoPrev(c.dt)};
     return {...c,rtl:false,dt:c.dt.replace(/<br>\s*من المتبرعين/,' of donors').replace('من المتبرعين','of donors')}; })};
 }
+// (2026-11-30، طلب حسن — كل الأقسام محددة والتقرير ناقص) قبل التصدير/الحفظ: انتظار اكتمال المزامنة والحساب، ثم تنبيه صريح بأي قسم محدد بلا بيانات.
+// إن أُعيد تحميل البيانات أثناء الانتظار فالفترة عادت «كامل الملف» (dsLoad) — لا يُصدَّر تقرير بفترة غير التي اختارها المستخدم
+async function dsReady(act){
+  const before=DS; let done=false;
+  setTimeout(()=>{ if(!done) toast('⏳ جاري إكمال تحميل الملفات…'); },300);
+  await Promise.race([UP_SYNC.catch(()=>{}),new Promise(r=>setTimeout(r,60000))]); // شبكة متعطلة: لا انتظار بلا نهاية — التنبيه أدناه يذكر الناقص
+  await UP_RUN.catch(()=>{}); done=true;
+  if(!DS){ toast('ارفع الملفات أولاً'); return false; }
+  if(DS!==before){ toast(`اكتمل تحميل الملفات ✓ — تأكد من الفترة ثم اضغط «${act}» مرة أخرى`); return false; }
+  const have=new Set(dsExportModel().secs.map(s=>dsSecKey(s.title)));
+  const miss=DS_XSECS.filter(([k])=>(act==='حفظ التقرير'||!dsXOff.has(k))&&!have.has(k)).map(([,lb])=>lb);
+  return !miss.length||confirm(`⚠️ التقرير غير كامل — أقسام بلا بيانات أو كل عناصرها مخفية:\n\n${miss.join('\n')}\n\nتأكد من الملفات المرفوعة والفترة و«Items shown in the report». المتابعة بدونها؟`);
+}
 async function dsExportPdf(plain,saved){
-  if(!saved&&!DS){ toast('ارفع الملفات أولاً'); return; }
+  if(!saved&&!await dsReady('تصدير')) return;
   const M0=saved?saved.M:dsExportModel(), M={...M0,secs:dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
   if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
@@ -5272,7 +5285,7 @@ async function dsSvgPng(svg,hPx){
   return {data:c.toDataURL('image/png'),ar};
 }
 async function dsExportPptx(saved){
-  if(!saved&&!DS){ toast('ارفع الملفات أولاً'); return; }
+  if(!saved&&!await dsReady('تصدير')) return;
   const M=saved?{...saved.M}:dsExportModel(), DRW=saved?saved.draws:(DS_DRAWS||[]); M.secs=dsXPick(M.secs); if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   M.secs=M.secs.map(dsPrintEn);
   toast('⏳ جاري تجهيز PowerPoint…');
@@ -5399,7 +5412,7 @@ function dsRenderSaved(){
     delete DS_SAVED[k]; await cloudDel('dsReports',k); dsRenderSaved(); toast('تم حذف التقرير ✓'); });
 }
 $('#dsSaveBtn').onclick=async()=>{
-  if(!DS){ toast('ارفع الملفات أولاً'); return; }
+  if(!await dsReady('حفظ التقرير')) return;
   const r=dsSavedPack(); if(!r.cards){ toast('لا توجد بطاقات للحفظ'); return; }
   const id=`${r.R.from}_${r.R.to}_${r.sites}`;
   if(DS_SAVED[id]&&!confirm(`يوجد تقرير محفوظ لنفس الفترة (${r.label}) ونقاط السحب — استبداله بالأرقام الحالية؟`)) return;
@@ -5425,7 +5438,7 @@ const UP_TYPES={
   ops:{name:'List of Operations',feeds:'🧪 الوحدات المحضّرة والصفائح (Pooling / Treatment)'},
   issue:{name:'Delivered to outside',feeds:'🚚 Issuing Units — الوحدات المصروفة للمستشفيات حسب الجهة والمنتج والفصيلة'}
 };
-let UP={}, UP_VER=0, UP_META={}, UP_LOCAL=null, UP_SYNC=Promise.resolve(); const UP_SEEN={};
+let UP={}, UP_VER=0, UP_META={}, UP_LOCAL=null, UP_SYNC=Promise.resolve(), UP_RUN=Promise.resolve(); const UP_SEEN={};
 let UP_TRASH={}, UP_HIST=[]; // (2026-10-17) سلة المحذوفات السحابية + سجل العمليات
 const upFile=t=>UP[t]?.file||null;
 // (2026-11-23، طلب حسن) مصدر بيانات صفحتي «تقارير التبرعات» و«Donors and Blood Components»: الملفات الحالية (null) أو ملفات سنة ثابتة 📦
@@ -5713,11 +5726,13 @@ function upRender(){
   arcRender();
 }
 // كل صفحة تُعاد حسابها مرة واحدة فقط لكل تغيير في الملفات (UP_VER) — عند فتحها
-async function upAutoRun(pg){
+// (2026-11-30) الحسابات بالتتابع لا معاً: كانت قراءة قديمة (ملفات لم يكتمل تنزيلها) قد تنتهي بعد الأحدث فتستبدلها، أو تُرسم Draws قبل جاهزية REP_RAW
+function upAutoRun(pg){ return UP_RUN=UP_RUN.catch(e=>console.warn('upAutoRun',e)).then(()=>upAutoRunNow(pg)); }
+async function upAutoRunNow(pg){
   const stale=k=>UP_SEEN[k]!==UP_VER, seen=k=>UP_SEEN[k]=UP_VER;
   if(pg==='results'&&stale('results')){ seen('results');
     if(upFile('donations')||upFile('wateen')||upProdFiles().length) $('#impReadBtn').onclick(); else { IMP_STAGE=null; $('#impPreview').innerHTML=''; } }
-  if((pg==='reports'||pg==='dash')&&stale('reports')){ seen('reports'); await repAnalyze(true); } // مؤشر الأكثر سحباً في لوحة المتبرعين يحتاجه
+  if((pg==='reports'||pg==='dash')&&stale('reports')){ seen('reports'); await repAnalyze(true); delete UP_SEEN.dash; } // مؤشر الأكثر سحباً في لوحة المتبرعين يحتاجه
   if(pg==='dash'&&stale('dash')){ seen('dash'); await dsLoad(); }
   if(pg==='compare'&&stale('compare')){ seen('compare'); cpInit(); }
 }
