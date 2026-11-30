@@ -723,6 +723,15 @@ table.rk.iss-mx td.nm{text-align:left}table.rk.iss-mx td.tot,table.rk.iss-mx tr.
   background:linear-gradient(160deg,#F7EEF0 0%,#F0E1E5 55%,#E9D6DB 100%)}
 .dsp-sheet:last-child{break-after:auto}
 @page dsp{size:A4 landscape;margin:0}
+/* Safari فقط (2026-11-30، الغلاف .dsp-wk يُضاف في dspPrintOn): يطبع البكسل 0.8pt لا 0.75pt فكانت ورقة 297mm أعرض من الصفحة فتُقصّ —
+   الورقة تُصغَّر بنسبة عرض الصفحة الفعلي ÷ 297mm (أفقية أو طولية)؛ 209 بدل 210 حتى لا ينتج التقريب صفحة فارغة */
+.dsp-wk{container-type:inline-size;position:relative;width:100%;aspect-ratio:297/209;overflow:hidden;break-after:page;break-inside:avoid}
+.dsp-wk:last-child{break-after:auto}
+.dsp-wk>.dsp-sheet{position:absolute;top:0;left:0;break-after:auto;transform-origin:0 0;transform:scale(tan(atan2(100cqw,297mm)))}
+@media print{
+  body:is(.ds-printing,.cp-printing):has(.dsp-wk){display:block!important;min-height:0!important}
+  body:is(.ds-printing,.cp-printing):has(.dsp-wk) #main{width:100%!important;max-width:none!important;overflow:visible!important}
+}
 #dsPrint,#dsPrint *,#cpPrint,#cpPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .dsp-body{flex:none}
 /* الرأس: الهوية يساراً (الشعار ثم الاسم) والفترة يميناً، وخط رفيع متدرّج */
@@ -5225,11 +5234,25 @@ async function dsExportPdf(plain,saved){
   // شعار «اقتداء وعطاء» صورة PNG: تُنتظر قبل القياس والطباعة وإلا تُطبع خانة فارغة (2026-10-18)
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
   dsFitPages();
-  document.body.classList.add('ds-printing');
+  dspPrintOn('ds-printing');
   const o=document.title; document.title=dsFileName(M.R)+(plain?'_print':'');
   window.print(); setTimeout(()=>document.title=o,700);
 }
-window.addEventListener('afterprint',()=>document.body.classList.remove('ds-printing','cp-printing'));
+// (2026-11-30، طلب حسن — التقرير مقصوص في Safari) Safari يتجاهل الصفحة المسمّاة @page dsp فيطبّق هوامش @page العامة (10mm) على ورقة 297mm:
+// أثناء طباعة التقرير تُحقن @page عامة بلا هوامش (مثل dmPageStyle). الإرجاع عند أول تفاعل مع الصفحة بعد afterprint — لأن Safari
+// قد يطلقه قبل انتهاء نافذة الطباعة ويعيد التخطيط عند تغيير خياراتها
+function dspPrintOn(cls){
+  document.body.classList.add(cls);
+  let st=$('#dspPageStyle'); if(!st){ st=document.createElement('style'); st.id='dspPageStyle'; document.head.appendChild(st); }
+  st.textContent='@page{size:A4 landscape;margin:0}';
+  if(CSS.supports('font','-apple-system-body')) // Safari فقط — انظر ‎.dsp-wk
+    $$(cls==='ds-printing'?'#dsPrint>.dsp-sheet':'#cpPrint>.dsp-sheet').forEach(sh=>{ const w=document.createElement('div'); w.className='dsp-wk'; sh.replaceWith(w); w.append(sh); });
+}
+function dspPrintOff(){
+  ['pointerdown','keydown'].forEach(e=>window.removeEventListener(e,dspPrintOff,true));
+  document.body.classList.remove('ds-printing','cp-printing'); $('#dspPageStyle')?.remove();
+}
+window.addEventListener('afterprint',()=>{ if($('#dspPageStyle')) ['pointerdown','keydown'].forEach(e=>window.addEventListener(e,dspPrintOff,true)); });
 // تقسيم أقسام البطاقات (بلا Draws) على الصفحات: Donors + Received في الأولى، Platelets + Issuing في الثانية؛ الصفحة الفارغة تُحذف
 function dsPageGroups(main){
   const p1=main.filter(s=>/^(Donors|Received)/.test(s.title)), p2=main.filter(s=>!p1.includes(s));
@@ -6260,7 +6283,7 @@ async function cpExportPdf(plain){
       while(b.scrollHeight>b.clientHeight+1&&z>0.35){ z-=0.01; b.style.zoom=z.toFixed(2); } }
   });
   box.setAttribute('style',keep);
-  document.body.classList.add('cp-printing');
+  dspPrintOn('cp-printing');
   const o=document.title; document.title=cpFileName()+(plain?'_print':'');
   window.print(); setTimeout(()=>document.title=o,700);
 }
