@@ -1262,6 +1262,16 @@ table.rk.iss-mx td.nm{text-align:left}table.rk.iss-mx td.tot,table.rk.iss-mx tr.
         </div>
       </div>
       <div class="card">
+        <div class="lv-sec-title">🗓️ لوحة الحجوزات المبدئية</div>
+        <div class="lv-cal-head">
+          <button class="lv-cal-nav" id="lvPcPrev">→</button>
+          <div class="lv-cal-title" id="lvPcTitle"></div>
+          <button class="lv-cal-nav" id="lvPcNext">←</button>
+        </div>
+        <div class="lv-legend" id="lvPcLegend"></div>
+        <div class="lv-cal-grid" id="lvPcGrid"></div>
+      </div>
+      <div class="card">
         <div class="lv-sec-title">📋 قائمة الحجوزات المبدئية</div>
         <div id="lvPrelimCount" style="font-size:12px;color:var(--muted);margin-bottom:9px"></div>
         <div id="lvPrelimCards"></div>
@@ -3579,9 +3589,9 @@ function lvGoToHijri(hYear,hMonth){
 }
 
 /* ── التقويم ── */
-function lvBuildDayCell(year,month,d,holidayMap,fStart,fEnd,td){
+function lvBuildDayCell(year,month,d,holidayMap,fStart,fEnd,td,src){
   const ds=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-  let on=lvArr(LEAVES).filter(l=>l.start<=ds&&l.end>=ds);
+  let on=lvArr(src||LEAVES).filter(l=>l.start<=ds&&l.end>=ds);
   if(fStart&&fEnd) on=on.filter(l=>!(l.end<fStart||l.start>fEnd));
   else if(fStart) on=on.filter(l=>l.end>=fStart);
   else if(fEnd) on=on.filter(l=>l.start<=fEnd);
@@ -3913,7 +3923,26 @@ function lvCalcPrelimDays(){
   else if(s&&e&&s>e) p.textContent='⚠️ تاريخ البداية بعد تاريخ النهاية!';
   else p.textContent='اختر تواريخ لحساب عدد الأيام';
 }
+/* لوحة الحجوزات المبدئية — نفس شكل التقويم، مصدرها PRELIM (تتبع وضع هجري/ميلادي من تبويب التقويم) */
+let lvPcY=new Date().getFullYear(), lvPcM=new Date().getMonth();
+function lvRenderPrelimCal(){
+  const grid=lv$('lvPcGrid'); if(!grid) return;
+  const hijri=new Date(lvPcY,lvPcM,15).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{month:'long',year:'numeric'});
+  const greg=`${LV_MONTHS[lvPcM]} ${lvPcY}`;
+  const big=lvCalMode==='ar'?hijri:greg, sub=lvCalMode==='ar'?greg:hijri;
+  lv$('lvPcTitle').innerHTML=`<div style="font-size:1.15rem;font-weight:900;color:var(--navy)">${big}</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">${sub}</div><button data-role="today" style="background:none;border:none;color:var(--teal);font-size:11px;font-weight:700;cursor:pointer;margin-top:3px;font-family:Cairo">↺ الشهر الحالي</button>`;
+  const arr=lvArr(PRELIM), ids=new Set(arr.map(p=>p.staffId));
+  lv$('lvPcLegend').innerHTML=activeStaff().filter(s=>ids.has(s.id)).map(s=>`<div class="lv-leg-item"><div class="lv-leg-dot" style="background:${lvColor(s.id)}"></div><span dir="ltr">${s.name}</span></div>`).join('')||'<span class="hint">لا توجد حجوزات مبدئية</span>';
+  const hol={}; lvSaudiHolidays(lvPcY).forEach(h=>hol[h.date]=h);
+  const td=lvToday();
+  let html=LV_DAYS.map(d=>`<div class="lv-cal-dh">${d}</div>`).join('');
+  const first=new Date(lvPcY,lvPcM,1).getDay(), total=new Date(lvPcY,lvPcM+1,0).getDate();
+  for(let i=0;i<first;i++) html+=`<div class="lv-cal-day empty"></div>`;
+  for(let d=1;d<=total;d++) html+=lvBuildDayCell(lvPcY,lvPcM,d,hol,'','',td,PRELIM);
+  grid.innerHTML=html;
+}
 function lvRenderPrelim(){
+  lvRenderPrelimCal();
   const td=lvToday();
   const bannerEl=lv$('lvPrelimBanner');
   const reminderDays=LV_PRELIM_SETTINGS.reminderDays||90;
@@ -4272,6 +4301,9 @@ lv$('lvEmClose').onclick=lvCloseEdit;
 lv$('lvEmCancel').onclick=lvCloseEdit;
 lv$('lvEmSave').onclick=lvSaveEditModal;
 lv$('lvPrelimSaveBtn').onclick=lvSavePrelim;
+lv$('lvPcPrev').onclick=()=>{ if(lvPcM===0){lvPcM=11;lvPcY--;}else lvPcM--; lvRenderPrelimCal(); };
+lv$('lvPcNext').onclick=()=>{ if(lvPcM===11){lvPcM=0;lvPcY++;}else lvPcM++; lvRenderPrelimCal(); };
+lv$('lvPcTitle').addEventListener('click',e=>{ if(e.target.dataset.role==='today'){ lvPcY=new Date().getFullYear(); lvPcM=new Date().getMonth(); lvRenderPrelimCal(); } });
 lv$('lvPrelimCancelBtn').onclick=lvCancelPrelimEdit;
 lv$('lvPrelimCards').addEventListener('click',e=>{
   const b=e.target.closest('[data-paction]'); if(!b) return;
