@@ -3095,7 +3095,8 @@ function reportFindings(agg,d){
     .filter(p=>overallRate>0&&p.rate>=overallRate*1.5).sort((a,b)=>b.rate-a.rate).slice(0,4);
   if(outliers.length){
     const units=outliers.reduce((s,p)=>s+discardInTop(p),0);
-    const names=outliers.map(p=>`${p.name} (${p.rate.toFixed(1)}%)`).join(', ');
+    const enList=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a[a.length-1];
+    const names=enList(outliers.map(p=>`${p.name} (${p.rate.toFixed(1)}%)`));
     F.push({tag:'TECHNIQUE',
       h:outliers.length===1?'One collector is far above the average rate':`${outliers.length} collectors are far above the average rate`,
       body:`${names} ${outliers.length===1?'is':'are'} at least 1.5× the ${overallRate.toFixed(2)}% average, with ${fmtNum(units)} discarded units${outliers.length===1?'':' between them'}. Retraining ${outliers.length===1?'this collector':'them'} should come first.`,
@@ -3109,7 +3110,7 @@ function reportFindings(agg,d){
   const volumePct=trackedDiscarded?volumeCount/trackedDiscarded*100:0;
   if(volumeReasons.length){
     F.push({tag:'VOLUME', h:`Volume faults are ${Math.round(volumePct)}% of tracked discards`,
-      body:`${volumeReasons.map(([c,v])=>`"${v.desc}" (${fmtNum(v.count)})`).join(' and ')} ${volumeReasons.length===1?'means':'mean'} the bag ended below or above the target volume. Checking the scale and stopping each draw at a fixed cut-off would prevent most of them at the chair.`,
+      body:`${(a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a[a.length-1])(volumeReasons.map(([c,v])=>`"${v.desc}" (${fmtNum(v.count)})`))} ${volumeReasons.length===1?'means':'mean'} the bag ended below or above the target volume. Checking the scale and stopping each draw at a fixed cut-off would prevent most of them at the chair.`,
       ar:'مشاكل الحجم تمثّل جزءاً كبيراً من الفاقد — ضبط الميزان ووقف السحب في الوقت المناسب يقلّل معظمها.'});
   } else if(topReasons.length){
     const [tc,tv]=topReasons[0], pct=trackedDiscarded?tv.count/trackedDiscarded*100:0;
