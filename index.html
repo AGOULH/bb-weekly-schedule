@@ -3335,9 +3335,11 @@ const qiRepId=agg=>`${agg.dateFrom}_${agg.dateTo}${agg.who?'_'+agg.who:''}`;
 const qiDocNo=agg=>`${dsEsc(QI_CFG.prefix||'DCBB-QI')}-DON-${agg.dateTo.slice(0,7)}${agg.who?'-'+agg.who.toUpperCase():''}`;
 function qiLoad(agg){
   const id=qiRepId(agg); let need=false;
-  if(!QI_CFG_ST){ QI_CFG_ST=1; need=true; cloudGet('settings','qiStd').then(v=>{ if(v) QI_CFG={...QI_CFG,...v,targets:{...(v.targets||{})}}; }).catch(()=>{}).finally(()=>{ QI_CFG_ST=2; qiRerender(agg); }); }
+  if(!QI_CFG_ST){ QI_CFG_ST=1; need=true; cloudGet('settings','qiStd').then(v=>{ if(v) QI_CFG={prefix:String(v.prefix||'DCBB-QI').slice(0,40),version:String(v.version||'1.0').slice(0,20),targets:qiCleanT(v.targets)}; }).catch(()=>{}).finally(()=>{ QI_CFG_ST=2; qiRerender(agg); }); }
   if(!QI_CAPA_ST[id]){ QI_CAPA_ST[id]=1; cloudGet('qiCapa',id).then(v=>{ QI_CAPA[id]=v?.items||{}; }).catch(()=>{ QI_CAPA[id]={}; }).finally(()=>{ QI_CAPA_ST[id]=2; qiRerender(agg); }); }
 }
+// Firestore مفتوح للكتابة لأي زائر: الأهداف أرقام فقط، وكل قيمة تُعرض مُهرَّبة
+const qiCleanT=t=>Object.fromEntries(Object.entries(t&&typeof t==='object'?t:{}).filter(([k,x])=>/^[a-z]+$/.test(k)&&x!==''&&x!=null&&Number.isFinite(+x)).map(([k,x])=>[k,+x]));
 function qiRerender(agg){ if(repStd&&$('#reportSheet')&&!document.activeElement?.classList?.contains('qi-in')) renderReportPage(agg); }
 function repQI(agg,d){
   const {byCollected,topReasons,trackedDiscarded,discardInTop,overallRate}=d, T=agg.totalCollected||0;
@@ -3371,13 +3373,13 @@ function qiSectionHtml(agg,d,std,docNo,perTag){
       <div class="rpt-tablewrap"><table class="rpt-rate"><thead><tr><th>#</th><th class="wrap">Indicator</th><th class="wrap">Definition</th><th>Numerator / Denominator</th><th>Result</th><th>Target</th><th>Status</th></tr></thead><tbody>
         ${Q.map((q,i)=>{ const st=qiStatus(q), t=QI_CFG.targets?.[q.id];
           return `<tr><td>${i+1}</td><td class="wrap"><b>${q.name}</b></td><td class="wrap" style="color:var(--rmuted)">${q.def}</td><td>${q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–'}</td><td class="rtot">${qiFmt(q)}</td>
-            <td style="min-width:96px"><span class="noprint">${q.dir==='low'?'≤':'≥'} ${inp(`data-qt="${q.id}" type="number" step="any" style="max-width:70px"`,t,'—')}${q.unit}</span><span class="printonly">${t==null||t===''?'–':`${q.dir==='low'?'≤':'≥'} ${t}${q.unit}`}</span></td>
+            <td style="min-width:96px"><span class="noprint">${q.dir==='low'?'≤':'≥'} ${inp(`data-qt="${q.id}" type="number" step="any" style="max-width:70px"`,t,'—')}${q.unit}</span><span class="printonly">${t==null||t===''?'–':`${q.dir==='low'?'≤':'≥'} ${dsEsc(t)}${q.unit}`}</span></td>
             <td><span class="rpt-qi-st ${st.k}">${st.lb}</span></td></tr>`; }).join('')}
       </tbody></table></div>
       <div class="rpt-subhead" style="margin-top:14px"><span>Corrective and preventive actions (CAPA)</span><span class="rpt-ar-inline">الإجراءات التصحيحية</span></div>
       ${miss.length?`<div class="rpt-tablewrap"><table class="rpt-rate"><thead><tr><th class="wrap">Indicator</th><th class="wrap">Root cause</th><th class="wrap">Action</th><th class="wrap">Responsible</th><th>Due date</th></tr></thead><tbody>
         ${miss.map(q=>{ const c=capa[q.id]||{}; const cell=(f,ph)=>`<td class="wrap">${inp(`data-capa="${q.id}" data-f="${f}"`,c[f],ph)}</td>`;
-          return `<tr><td class="wrap"><b>${q.name}</b><br><small style="color:var(--rmuted)">${qiFmt(q)} vs target ${q.dir==='low'?'≤':'≥'} ${QI_CFG.targets[q.id]}${q.unit}</small></td>${cell('cause','Root cause')}${cell('action','Action to take')}${cell('owner','Name / role')}<td>${inp(`data-capa="${q.id}" data-f="due" style="max-width:120px"`,c.due,'dd/mm/yyyy')}</td></tr>`; }).join('')}
+          return `<tr><td class="wrap"><b>${q.name}</b><br><small style="color:var(--rmuted)">${qiFmt(q)} vs target ${q.dir==='low'?'≤':'≥'} ${dsEsc(QI_CFG.targets[q.id])}${q.unit}</small></td>${cell('cause','Root cause')}${cell('action','Action to take')}${cell('owner','Name / role')}<td>${inp(`data-capa="${q.id}" data-f="due" style="max-width:120px"`,c.due,'dd/mm/yyyy')}</td></tr>`; }).join('')}
       </tbody></table></div>`
       :`<p class="rpt-foot" style="margin:6px 0 0">${noT?'No targets are set yet. Enter a target for each indicator above (per the blood bank quality policy) to evaluate it.':'All indicators with a target met it in this period; no corrective action is required.'}</p>`}
       <p class="rpt-foot-row"><span>Targets are set by the blood bank and saved for all reports · Status: Met / Not met against the target · Rates use the same definitions as the pages above</span><span>${docNo} · v${dsEsc(QI_CFG.version)}</span></p>
@@ -3386,8 +3388,8 @@ function qiSectionHtml(agg,d,std,docNo,perTag){
 function qiBind(agg,d){
   const id=qiRepId(agg); let tm=null;
   const saveCfg=()=>{ clearTimeout(tm); tm=setTimeout(async()=>{ try{ await cloudSet('settings','qiStd',QI_CFG); toast('تم حفظ الأهداف ✓'); }catch(e){ toast('⚠️ تعذّر الحفظ: '+e.message); } },600); };
-  $$('#reportSheet [data-qt]').forEach(el=>el.onchange=()=>{ const v=el.value.trim(); QI_CFG.targets={...QI_CFG.targets}; if(v==='') delete QI_CFG.targets[el.dataset.qt]; else QI_CFG.targets[el.dataset.qt]=+v; saveCfg(); renderReportPage(agg); });
-  $$('#reportSheet [data-qcfg]').forEach(el=>el.onchange=()=>{ QI_CFG[el.dataset.qcfg]=el.value.trim()||'1.0'; saveCfg(); renderReportPage(agg); });
+  $$('#reportSheet [data-qt]').forEach(el=>el.onchange=()=>{ const v=el.value.trim(); QI_CFG.targets={...QI_CFG.targets}; if(v===''||!Number.isFinite(+v)) delete QI_CFG.targets[el.dataset.qt]; else QI_CFG.targets[el.dataset.qt]=+v; saveCfg(); renderReportPage(agg); });
+  $$('#reportSheet [data-qcfg]').forEach(el=>el.onchange=()=>{ QI_CFG[el.dataset.qcfg]=el.value.trim().slice(0,20)||'1.0'; saveCfg(); renderReportPage(agg); });
   $$('#reportSheet [data-capa]').forEach(el=>el.onchange=async()=>{
     const it=QI_CAPA[id]=QI_CAPA[id]||{}; (it[el.dataset.capa]=it[el.dataset.capa]||{})[el.dataset.f]=el.value.trim();
     try{ await cloudSet('qiCapa',id,{items:it,dateFrom:agg.dateFrom,dateTo:agg.dateTo,who:agg.who||'',updatedAt:new Date().toISOString()}); toast('تم حفظ الإجراء ✓'); }catch(e){ toast('⚠️ تعذّر الحفظ: '+e.message); }
