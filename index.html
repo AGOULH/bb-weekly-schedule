@@ -273,6 +273,12 @@ table.rpt-rate .rratebar{display:inline-block;height:6px;background:var(--rblue2
 .rpt-doc>div:nth-child(3n+1){border-inline-start:0}
 .rpt-doc .k{font:600 9px/1 var(--rsans);letter-spacing:.08em;text-transform:uppercase;color:var(--rmuted);margin-bottom:5px}
 .rpt-doc .v{font:600 12.5px/1.35 var(--rsans);color:var(--rink)}
+.dsp-qd{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid rgba(74,42,60,.18);border-radius:9px;overflow:hidden;background:rgba(255,255,255,.5)}
+.dsp-qd>div{padding:7px 11px;border-right:1px solid rgba(74,42,60,.12);border-bottom:1px solid rgba(74,42,60,.12)}
+.dsp-qd .k{font-size:8.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6B5A63}.dsp-qd .v{font-size:11.5px;font-weight:600;color:#2B2231;margin-top:2px}
+.dsp-qd:not(.dsp-qs)>div:nth-child(7){grid-column:span 2}
+.dsp-qd .sl{border-bottom:1px solid #6B5A63;height:18px}.dsp-qs>div{padding:10px 12px}
+.dsp-qn{font-size:10px;color:#6B5A63;margin:8px 0 0;line-height:1.45}.dsp-tbl.dsp-qi td small{color:#6B5A63;font-weight:400}
 .rpt-sign>div{padding:12px 14px}.rpt-sign .sl{border-bottom:1px solid var(--rink);height:22px}
 .rpt-qi-st{font-weight:700;white-space:nowrap}.rpt-qi-st.ok{color:#1F7A47}.rpt-qi-st.no{color:#B3261E}.rpt-qi-st.na{color:var(--rgray);font-weight:600}
 table.rpt-rate td.wrap,table.rpt-rate th.wrap{white-space:normal;text-align:left}
@@ -3301,7 +3307,7 @@ function renderReportPage(agg){
   $('#reportOut').innerHTML=html;
   repApplyPages();
   $$('#repPgPick input').forEach(c=>c.onchange=()=>{ c.checked?repPgOff.delete(c.dataset.rp):repPgOff.add(c.dataset.rp); LS.set('bb_rep_pages',[...repPgOff]); repApplyPages(); });
-  $$('#repStdPick [data-std]').forEach(b=>b.onclick=()=>{ repStd=b.dataset.std; LS.set('bb_rep_std',repStd); renderReportPage(agg); });
+  $$('#repStdPick [data-std]').forEach(b=>b.onclick=()=>{ repStd=b.dataset.std; LS.set('bb_rep_std',repStd); qiStdSync(); renderReportPage(agg); });
   if(std) qiBind(agg,d);
   $('#repPgPick [data-rpall]').onclick=()=>{ repPgOff.clear(); LS.set('bb_rep_pages',[]); $$('#repPgPick input').forEach(c=>c.checked=true); repApplyPages(); };
 
@@ -3339,9 +3345,14 @@ const qiDocNo=agg=>`${dsEsc(QI_CFG.prefix||'DCBB-QI')}-DON-${agg.dateTo.slice(0,
 // Firestore مفتوح للكتابة لأي زائر: الأهداف أرقام فقط، والنصوص مقصوصة، وكل قيمة تُعرض مُهرَّبة
 const qiCleanT=t=>Object.fromEntries(Object.entries(t&&typeof t==='object'?t:{}).filter(([k,x])=>/^[a-z]+$/.test(k)&&x!==''&&x!=null&&Number.isFinite(+x)).map(([k,x])=>[k,+x]));
 const qiCleanS=(t,n=80)=>Object.fromEntries(Object.entries(t&&typeof t==='object'?t:{}).filter(([k,x])=>/^[a-z]+$/.test(k)&&x!=null).map(([k,x])=>[k,String(x).slice(0,n)]));
+let QI_CFG_P=null;
+function qiCfgLoad(){ // إعدادات الوثيقة المشتركة بين التقارير الثلاثة (الرقم، الإصدار، التكرار، الأهداف، أسماء الاعتماد)
+  if(QI_CFG_P) return QI_CFG_P; QI_CFG_ST=1;
+  return QI_CFG_P=cloudGet('settings','qiStd').then(v=>{ if(v) QI_CFG={prefix:String(v.prefix||'DCBB-QI').slice(0,40),version:String(v.version||'1.0').slice(0,20),freq:QI_FREQ.includes(v.freq)?v.freq:'Monthly',targets:qiCleanT(v.targets),tsrc:qiCleanS(v.tsrc),sign:qiCleanS(v.sign,60)}; }).catch(()=>{}).finally(()=>{ QI_CFG_ST=2; });
+}
 function qiLoad(agg){
   const id=qiRepId(agg);
-  if(!QI_CFG_ST){ QI_CFG_ST=1; cloudGet('settings','qiStd').then(v=>{ if(v) QI_CFG={prefix:String(v.prefix||'DCBB-QI').slice(0,40),version:String(v.version||'1.0').slice(0,20),freq:QI_FREQ.includes(v.freq)?v.freq:'Monthly',targets:qiCleanT(v.targets),tsrc:qiCleanS(v.tsrc),sign:qiCleanS(v.sign,60)}; }).catch(()=>{}).finally(()=>{ QI_CFG_ST=2; qiRerender(agg); }); }
+  if(!QI_CFG_ST) qiCfgLoad().then(()=>qiRerender(agg));
   if(!QI_CAPA_ST[id]){ QI_CAPA_ST[id]=1; cloudGet('qiCapa',id).then(v=>{ const it=v?.items&&typeof v.items==='object'?v.items:{}; QI_CAPA[id]=Object.fromEntries(Object.entries(it).map(([k,x])=>[k,qiCleanS(x,200)])); QI_NEXT[id]=String(v?.next||'').slice(0,20); }).catch(()=>{ QI_CAPA[id]={}; }).finally(()=>{ QI_CAPA_ST[id]=2; qiRerender(agg); }); }
 }
 function qiRerender(agg){ if(repStd&&$('#reportSheet')&&!document.activeElement?.classList?.contains('qi-in')) renderReportPage(agg); }
@@ -3439,6 +3450,69 @@ function qiBind(agg,d){
   $$('#reportSheet [data-qcfg]').forEach(el=>el.onchange=()=>{ const k=el.dataset.qcfg, v=el.value.trim(); QI_CFG[k]=k==='freq'?(QI_FREQ.includes(v)?v:'Monthly'):(v.slice(0,20)||'1.0'); saveCfg(); });
   $$('#reportSheet [data-qnext]').forEach(el=>el.onchange=()=>{ QI_NEXT[id]=el.value.trim().slice(0,20); sync(el); saveCapa(); });
   $$('#reportSheet [data-capa]').forEach(el=>el.onchange=()=>{ const it=QI_CAPA[id]=QI_CAPA[id]||{}; (it[el.dataset.capa]=it[el.dataset.capa]||{})[el.dataset.f]=el.value.trim().slice(0,200); sync(el); saveCapa(); });
+}
+// ===== (2026-12-11، طلب حسن) معيار الاعتماد في Donors and Blood Components ومقارنة الفترات: بيانات الوثيقة + التنويه + الاعتماد =====
+// نفس اختيار المعيار (repStd) وإعدادات الوثيقة (settings/qiStd). الأهداف والإجراءات التصحيحية تبقى في تقرير التبرعات.
+function qiDocFor(code,from,to){
+  const std=REP_STDS[repStd]; if(!std) return null;
+  return {std,no:`${String(QI_CFG.prefix||'DCBB-QI')}-${code}-${String(to||'').slice(0,7)}`,ver:QI_CFG.version,freq:QI_CFG.freq,issued:fmtDMY(new Date().toISOString().slice(0,10)),sign:QI_CFG.sign||{},from,to};
+}
+const QI_SIGN=[['prep','Prepared by'],['rev','Reviewed by (Quality)'],['appr','Approved by (Blood Bank Medical Director)']];
+function qiDocFields(D,period,source){
+  return [['Document No.',D.no],['Version',D.ver],['Issued',D.issued],['Period',period],['Monitoring frequency',D.freq],['Reference standard',D.std.full],['Data source',source]];
+}
+// ورقة PDF بهوية .dsp-*: بيانات الوثيقة، المؤشرات المتاحة من البيانات (نتيجة فقط)، التنويه، والاعتماد
+function qiDspSheet(D,period,source,ind,note){
+  const e=dsEsc;
+  return `<div class="dsp-sec s-don" dir="ltr"><div class="dsp-st"><span class="si">🏅</span>Document control · ${e(D.std.lb)}</div>
+    <div class="dsp-qd">${qiDocFields(D,period,source).map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${e(v)}</div></div>`).join('')}</div>
+    ${ind&&ind.length?`<div class="dsp-st" style="margin-top:12px"><span class="si">📏</span>Quality indicators (results)</div>
+    <table class="dsp-tbl dsp-qi" style="width:100%"><thead><tr><th>Indicator</th><th>Definition</th><th>Num / Den</th><th>Result</th></tr></thead><tbody>
+      ${ind.map(q=>`<tr><td class="nm"><b>${e(q.name)}</b><br><small>${e(q.tag)}</small></td><td class="nm">${e(q.def)}</td><td>${q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–'}</td><td><b>${e(q.res)}</b></td></tr>`).join('')}
+    </tbody></table>`:''}
+    <p class="dsp-qn">${e(qiDisclaimer(D.std))}${note?' '+e(note):''}</p>
+    <div class="dsp-st" style="margin-top:12px"><span class="si">✍️</span>Review and approval</div>
+    <div class="dsp-qd dsp-qs">${QI_SIGN.map(([k,lb])=>`<div><div class="k">${lb}</div><div class="v">${e(D.sign[k]||'')||'&nbsp;'}</div><div class="k" style="margin-top:12px">Signature</div><div class="sl"></div><div class="k" style="margin-top:8px">Date</div><div class="sl"></div></div>`).join('')}</div></div>`;
+}
+// شريحة PPTX بنفس المحتوى؛ addSlide يعيد شريحة برأس التقرير، و y موضع البداية تحته
+function qiPptxSlide(P,addSlide,y,D,period,source,ind,note,C){
+  const sl=addSlide(), W=11.69-0.9, H=t=>({text:t,options:{bold:true,fill:{color:C.thead},color:'FFFFFF'}});
+  sl.addText(`DOCUMENT CONTROL · ${D.std.lb}`,{x:0.45,y,w:W,h:0.28,fontSize:9.5,bold:true,color:C.acc,fontFace:'Arial',charSpacing:2.5,margin:0}); y+=0.32;
+  sl.addTable(qiDocFields(D,period,source).map(([k,v])=>[{text:k,options:{bold:true,color:C.mut}},v]),{x:0.45,y,w:W,colW:[2.1,W-2.1],fontSize:8.5,fontFace:'Arial',color:C.ink,border:{type:'solid',color:C.line,pt:0.5},fill:{color:'FFFFFF',transparency:40}});
+  y+=0.27*7+0.15;
+  if(ind&&ind.length){
+    sl.addTable([[H('Indicator'),H('Definition'),H('Num / Den'),H('Result')],...ind.map(q=>[{text:`${q.name}\n${q.tag}`,options:{bold:true}},{text:q.def,options:{color:C.mut}},q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–',{text:q.res,options:{bold:true}}])],
+      {x:0.45,y,w:W,colW:[3.0,W-5.2,1.3,0.9],fontSize:8.5,fontFace:'Arial',color:C.ink,border:{type:'solid',color:C.line,pt:0.5},fill:{color:'FFFFFF',transparency:40}});
+    y+=0.42*(ind.length+1)+0.12;
+  }
+  sl.addText(qiDisclaimer(D.std)+(note?' '+note:''),{x:0.45,y,w:W,h:0.45,fontSize:8,color:C.mut,fontFace:'Arial',valign:'top',margin:0}); y+=0.55;
+  QI_SIGN.forEach(([k,lb],i)=>{ const x=0.45+i*(W/3);
+    sl.addText(lb.toUpperCase(),{x,y,w:W/3-0.2,h:0.24,fontSize:7.5,bold:true,color:C.acc,fontFace:'Arial',margin:0});
+    sl.addText(`Name: ${D.sign[k]||''}`,{x,y:y+0.28,w:W/3-0.2,h:0.26,fontSize:10,color:C.ink,fontFace:'Arial',margin:0});
+    ['Signature:','Date:'].forEach((t,j)=>{ const yy=y+0.66+j*0.42; sl.addText(t,{x,y:yy,w:1,h:0.26,fontSize:10,color:C.ink,fontFace:'Arial',margin:0});
+      sl.addShape(P.ShapeType.line,{x:x+0.9,y:yy+0.24,w:W/3-1.2,h:0,line:{color:C.mut,width:0.75}}); });
+  });
+}
+// مؤشرات Donors من البطاقات الظاهرة في التقرير (تعمل للتقارير المحفوظة أيضاً)؛ مؤشر بطاقته مخفية لا يظهر
+function qiDsInd(M){
+  const cards=M.secs.flatMap(s=>s.cards), v=lb=>{ const c=cards.find(c=>c.lb===lb); return c?+String(c.vl).replace(/[^\d.]/g,''):null; };
+  const out=[], add=(name,tag,def,num,den)=>{ if(num!=null&&den) out.push({name,tag,def,num,den,res:(num/den*100).toFixed(2)+'%'}); };
+  add('Draw-related discard rate','Internal composite',`Bags discarded for the draw-related causes (${TRACKED_DISCARD_CODES.join(', ')}) ÷ units drawn`,v('Discarded Bags (Collection Reasons)'),v('Units Drawn'));
+  add('Whole blood discarded before separation','Internal','Whole blood units discarded before component separation ÷ whole blood units received',v('Discarded before Separation — WHOLE BLOOD'),v('WHOLE BLOOD'));
+  return out;
+}
+const QI_DS_SRC='Blood bank system exports: Wateen report, List of Operations, Delivered to outside, List of donations, Discarded products';
+const QI_CP_SRC='Blood bank system exports for both periods (current files and yearly archived files)';
+const qiStdSync=()=>$$('#dsStdPick [data-std],#cpStdPick [data-std]').forEach(x=>{ x.classList.toggle('on',x.dataset.std===repStd); x.setAttribute('aria-pressed',x.dataset.std===repStd); });
+// أزرار المعيار في صفحتي Donors ومقارنة الفترات (نفس الاختيار المحفوظ bb_rep_std)
+function qiStdPickHtml(id){
+  return `<div class="hint noprint" id="${id}" style="flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px" title="يضيف للتقرير المُصدَّر صفحة بيانات الوثيقة والتنويه والاعتماد">🏅 معيار الاعتماد:
+    ${[['','بدون'],...Object.entries(REP_STDS).map(([k,v])=>[k,v.lb])].map(([k,lb])=>`<button class="cmp-chip${repStd===k?' on':''}" data-std="${k}" aria-pressed="${repStd===k}">${lb}</button>`).join('')}</div>`;
+}
+function qiStdPickBind(id,after){
+  const el=$('#'+id); if(!el) return;
+  el.querySelectorAll('[data-std]').forEach(b=>b.onclick=()=>{ repStd=b.dataset.std; LS.set('bb_rep_std',repStd);
+    qiStdSync(); if(repStd) qiCfgLoad(); after&&after(); });
 }
 let repPgOff=new Set(LS.get('bb_rep_pages',[]));
 function repApplyPages(){
@@ -5395,7 +5469,7 @@ function dsPrintHead(M){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
   return `<div class="dsp-head" dir="ltr">${lg?`<div class="dsp-logo">${lg}</div>`:''}
     <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Donors and Blood Components Report</div></div>
-    <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">Collection sites: ${M.site}</div></div></div>`;
+    <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">Collection sites: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
 }
 function dsPrintSec(s){
   const k=/^Donors|Blood Group$/.test(s.title)?'don':/^Draws/.test(s.title)?'drw':/^Received/.test(s.title)?'rec':/^Platelets/.test(s.title)?'plt':/^Issuing/.test(s.title)?'iss':'';
@@ -5438,13 +5512,16 @@ async function dsReady(act){
 async function dsExportPdf(plain,saved){
   if(!saved&&!await dsReady('تصدير')) return;
   const M0=saved?saved.M:dsExportModel(), M={...M0,secs:dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
+  if(repStd) await qiCfgLoad(); M.D=qiDocFor('DBC',M.R.from,M.R.to); // (2026-12-11) معيار الاعتماد: صفحة بيانات الوثيقة والاعتماد
   if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
   // (2026-10-13، طلب حسن) ثلاث صفحات: Donors + Received، ثم Platelets + Issuing، ثم Draws
   const sheets=dsPageGroups(main).map(g=>[dsPrintHead(M),...g.map(dsPrintSec)].join('')), today=fmtDMY(new Date().toISOString().slice(0,10));
   if(dr) sheets.push(dsPrintHead(M)+dsPrintSec(dsPrintEn(dr))+dsDrawsTable(DRW));
+  const drI=dr?sheets.length-1:-1;
+  if(M.D) sheets.push(dsPrintHead(M)+qiDspSheet(M.D,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M)));
   $('#dsPrint').classList.toggle('dsp-plain',!!plain);
-  $('#dsPrint').innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${dr&&i===sheets.length-1?' dsp-draws':' dsp-fill'}"><div class="dsp-body">${b}</div>
+  $('#dsPrint').innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${i===drI?' dsp-draws':M.D&&i===sheets.length-1?'':' dsp-fill'}"><div class="dsp-body">${b}</div>
     <div class="dsp-foot" dir="ltr"><span>DONE BY : HASAN ALAGOUL</span><span class="pg">Page ${i+1} of ${sheets.length} · Printed ${today}</span></div></div>`).join('');
   // شعار «اقتداء وعطاء» صورة PNG: تُنتظر قبل القياس والطباعة وإلا تُطبع خانة فارغة (2026-10-18)
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
@@ -5496,7 +5573,7 @@ function dsFitPages(){
       // احتياط: بعد التمديد لا يتجاوز المحتوى الورقة (يُقاس فعلياً ويُصغَّر إن لزم)
       while(b.scrollHeight>b.clientHeight+1&&z>0.35){ z-=0.01; b.style.zoom=z.toFixed(2); }
     }
-    const tbls=[...sh.querySelectorAll('.dsp-tbl')]; if(!tbls.length) return;
+    const tbls=[...sh.querySelectorAll('.dsp-tbl:not(.dsp-qi)')]; if(!tbls.length) return;
     // خط أكبر إن اتسع
     tbls.forEach(t=>t.style.fontSize='11.5px'); if(H(b)>max) tbls.forEach(t=>t.style.fontSize='');
     const zz=parseFloat(b.style.zoom)||1, free=(max-H(b))/zz; if(free<=0) return;
@@ -5526,6 +5603,7 @@ async function dsExportPptx(saved){
   if(!saved&&!await dsReady('تصدير')) return;
   const M=saved?{...saved.M}:dsExportModel(), DRW=saved?saved.draws:(DS_DRAWS||[]); M.secs=dsXPick(M.secs); if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   M.secs=M.secs.map(dsPrintEn);
+  if(repStd) await qiCfgLoad(); const QD=qiDocFor('DBC',M.R.from,M.R.to);
   toast('⏳ جاري تجهيز PowerPoint…');
   // نفس هوية الـ PDF المطبوع: خلفية وردية هادئة، حبر بنفسجي داكن، ولون واحد لكل قسم (طلب حسن 2026-10-12)
   const ACC='8E2A43',INK='2B2231',MUT='6B5A63',LINE='E6D4DA',BG='F2E6E9',BAD='B3261E',THEAD='4A2A3C',NEG='9A6714';
@@ -5539,7 +5617,7 @@ async function dsExportPptx(saved){
   P.defineSlideMaster({title:'DS',background:{color:BG},objects:[
     {rect:{x:MX,y:PH-0.47,w:PW-2*MX,h:0.012,fill:{color:ACC,transparency:70},line:{color:ACC,transparency:70}}},
     {text:{text:'DONE BY : HASAN ALAGOUL',options:{x:MX,y:PH-0.43,w:5,h:0.3,align:'left',fontSize:9,bold:true,color:ACC,fontFace:'Arial',charSpacing:2,margin:0}}},
-    {text:{text:`Donors and Blood Components Report · ${dsPer(M.R)}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
+    {text:{text:`Donors and Blood Components Report · ${dsPer(M.R)}${QD?` · ${QD.no} v${QD.ver}`:''}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
   const addSl=()=>P.addSlide({masterName:'DS'});
   const head=sl=>{ // رأس كل شريحة: الشعار + الاسم بالعربي والإنجليزي + الفترة
     const lh=0.72; let x=MX;
@@ -5624,6 +5702,7 @@ async function dsExportPptx(saved){
       d.sl.addTable([hdr,...list.slice(h).map((x,i)=>row(x,h+i))],{...topt,x:MX+5.2}); }
     else d.sl.addTable([hdr,...list.map(row)],{...topt,x:MX,autoPage:true,autoPageRepeatHeader:true,autoPageSlideStartY:1.3,masterName:'DS',margin:[0.3,0.45,0.6,0.45]});
   }
+  if(QD) qiPptxSlide(P,()=>{ const sl=addSl(); head(sl); return sl; },1.3,QD,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M),'',{acc:ACC,ink:INK,mut:MUT,line:LINE,thead:THEAD});
   await P.writeFile({fileName:dsFileName(M.R)+'.pptx'});
 }
 /* 💾 (2026-10-13، طلب حسن) تقارير Donors and Blood Components المحفوظة: نموذج التصدير نفسه (البطاقات الظاهرة + Draws) في Firestore
@@ -5662,6 +5741,7 @@ $('#dsSaveBtn').onclick=async()=>{
 $('#dsXSecs').insertAdjacentHTML('beforeend',DS_XSECS.map(([k,lb])=>`<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-xs="${k}"${dsXOff.has(k)?'':' checked'}> <span dir="ltr">${lb}</span></label>`).join(''));
 $$('#dsXSecs input').forEach(c=>c.onchange=()=>{ c.checked?dsXOff.delete(c.dataset.xs):dsXOff.add(c.dataset.xs); LS.set('bb_ds_xsecs',[...dsXOff]); });
 $('#dsPdfBtn').onclick=()=>dsExportPdf(false);
+$('#dsPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('dsStdPick')); qiStdPickBind('dsStdPick');
 $('#dsPdfPlainBtn').onclick=()=>dsExportPdf(true);
 $('#dsPptBtn').onclick=()=>dsExportPptx().catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); });
 
@@ -6449,12 +6529,12 @@ $('#cpOut').addEventListener('click',e=>{
 });
 // ===== التصدير: نفس هوية تقرير Donors and Blood Components (وردي، A4 أفقي، DONE BY في كل صفحة) =====
 const cpFileName=()=>`Period_Comparison_${CP.A.lb}_vs_${CP.B.lb}`.replace(/[^\w\-]+/g,'_');
-function cpPrintHead(){
+function cpPrintHead(D){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
   return `<div class="dsp-head" dir="ltr">${lg?`<div class="dsp-logo">${lg}</div>`:''}
     <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Period Comparison Report</div></div>
     <div class="dsp-per"><div class="lb">A vs B · المقارنة</div><div class="v">${dsEsc(CP.A.lb)} <span style="color:var(--muted);font-size:.7em">vs</span> ${dsEsc(CP.B.lb)}</div>
-    <div class="s">A: ${dsPer(CP.A)} · B: ${dsPer(CP.B)} · ${CP.sites}</div></div></div>`;
+    <div class="s">A: ${dsPer(CP.A)} · B: ${dsPer(CP.B)} · ${CP.sites}</div>${D?`<div class="s">${dsEsc(D.no)} v${dsEsc(D.ver)}</div>`:''}</div></div>`;
 }
 const CPP_GROUPS=[['don','abo'],['drw','stf'],['rec'],['plt'],['iss','isabo']];
 function cpPrintTable(rows,title){
@@ -6471,7 +6551,8 @@ async function cpExportPdf(plain){
   const M=cpModel(); if(!M.secs.length){ toast('لا أقسام مختارة'); return; }
   const sec=(s,inner)=>`<div class="dsp-sec s-${s.k==='rec'?'rec':s.k==='plt'?'plt':/^is/.test(s.k)?'iss':'don'}"><div class="dsp-st">${dsEsc(s.title)}</div>${inner}</div>`;
   // الصفحة الأولى: الملخّص — البطاقات الرئيسية لكل قسم (B مع A والتغيّر)
-  const sheets=[cpPrintHead()+M.secs.filter(s=>s.rows.some(r=>r.h)).map(s=>sec(s,`<div class="dsp-grid">${s.rows.filter(r=>r.h).map(cpPrintCard).join('')}</div>`)).join('')];
+  if(repStd) await qiCfgLoad(); const D=qiDocFor('CMP',CP.A.from,CP.B.to>CP.A.to?CP.B.to:CP.A.to); // (2026-12-11) معيار الاعتماد
+  const sheets=[cpPrintHead(D)+M.secs.filter(s=>s.rows.some(r=>r.h)).map(s=>sec(s,`<div class="dsp-grid">${s.rows.filter(r=>r.h).map(cpPrintCard).join('')}</div>`)).join('')];
   // ثم صفحة لكل مجموعة أقسام: جدول المقارنة الكامل (يُقسم عمودين إن طال)
   CPP_GROUPS.forEach(gr=>{ const ss=M.secs.filter(s=>gr.includes(s.k)); if(!ss.length) return;
     const parts=ss.map(s=>{
@@ -6481,8 +6562,9 @@ async function cpExportPdf(plain){
       const R=s.rows, half=R.length>18?Math.ceil(R.length/2):R.length;
       return sec(s,`<div class="dsp-tbls">${[R.slice(0,half),R.slice(half)].filter(x=>x.length).map(x=>cpPrintTable(x)).join('')}</div>`);
     });
-    sheets.push(cpPrintHead()+parts.join(''));
+    sheets.push(cpPrintHead(D)+parts.join(''));
   });
+  if(D) sheets.push(cpPrintHead(D)+qiDspSheet(D,`A: ${dsPer(CP.A)} · B: ${dsPer(CP.B)} · ${CP.sites}`,QI_CP_SRC,null,'Indicator targets and corrective actions are recorded in the Donations Analysis report.'));
   const today=fmtDMY(new Date().toISOString().slice(0,10)), box=$('#cpPrint');
   box.classList.toggle('dsp-plain',!!plain);
   box.innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${i===0?' dsp-fill':''}" dir="ltr"><div class="dsp-body">${b}</div>
@@ -6507,6 +6589,7 @@ async function cpExportPdf(plain){
 async function cpExportPptx(){
   if(!CP){ toast('اختر الفترتين أولاً'); return; }
   const M=cpModel(); if(!M.secs.length){ toast('لا أقسام مختارة'); return; }
+  if(repStd) await qiCfgLoad(); const QD=qiDocFor('CMP',CP.A.from,CP.B.to>CP.A.to?CP.B.to:CP.A.to);
   toast('⏳ جاري تجهيز PowerPoint…');
   const ACC='8E2A43',INK='2B2231',MUT='6B5A63',LINE='E6D4DA',BG='F2E6E9',THEAD='4A2A3C',GOOD='2E7D4F',BAD='B3261E',AGR='7A6B73';
   const SC=k=>(CP_COL[k]||'#8E2A43').slice(1), CC=c=>c==='good'?GOOD:c==='bad'?BAD:MUT;
@@ -6516,7 +6599,7 @@ async function cpExportPptx(){
   P.defineSlideMaster({title:'CP',background:{color:BG},objects:[
     {rect:{x:MX,y:PH-0.47,w:PW-2*MX,h:0.012,fill:{color:ACC,transparency:70},line:{color:ACC,transparency:70}}},
     {text:{text:'DONE BY : HASAN ALAGOUL',options:{x:MX,y:PH-0.43,w:5,h:0.3,align:'left',fontSize:9,bold:true,color:ACC,fontFace:'Arial',charSpacing:2,margin:0}}},
-    {text:{text:`Period Comparison · ${CP.A.lb} vs ${CP.B.lb}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
+    {text:{text:`Period Comparison · ${CP.A.lb} vs ${CP.B.lb}${QD?` · ${QD.no} v${QD.ver}`:''}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
   const slide=()=>{ const sl=P.addSlide({masterName:'CP'}); let x=MX; const lh=0.72;
     if(logo){ sl.addImage({data:logo.data,x,y:0.24,h:lh,w:lh*logo.ar}); x+=lh*logo.ar+0.14; }
     if(dsLogos.iqt){ const ih=0.7; sl.addImage({data:IQT_LOGO_PNG,x,y:0.25,h:ih,w:ih*IQT_AR}); x+=ih*IQT_AR+0.14; }
@@ -6566,9 +6649,11 @@ async function cpExportPptx(){
       rows.push([r.lb,cpFmt(r.a,r.k),cpFmt(r.b,r.k),r.c.txt,r.c.pct].map((t,k)=>({text:t,options:{align:k?'right':'left',bold:k===2,color:k>=3?CC(r.c.cls):INK,fill:{color:i%2?'F7EEF1':'FBF6F8'}}}))); });
     sl.addTable([[H('Metric'),HA(`A · ${CP.A.lb}`),H(`B · ${CP.B.lb}`),H('Change'),H('%')],...rows],{...topt,x:MX,y,colW:[4.4,1.6,1.6,1.6,1.59]});
   });
+  if(QD) qiPptxSlide(P,slide,TOP+0.06,QD,`A: ${dsPer(CP.A)} · B: ${dsPer(CP.B)} · ${CP.sites}`,QI_CP_SRC,null,'Indicator targets and corrective actions are recorded in the Donations Analysis report.',{acc:ACC,ink:INK,mut:MUT,line:LINE,thead:THEAD});
   await P.writeFile({fileName:cpFileName()+'.pptx'});
 }
 $('#cpPdfBtn').onclick=()=>cpExportPdf(false);
+$('#cpPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('cpStdPick')); qiStdPickBind('cpStdPick');
 $('#cpPdfPlainBtn').onclick=()=>cpExportPdf(true);
 $('#cpPptBtn').onclick=()=>cpExportPptx().catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); });
 
