@@ -3097,29 +3097,29 @@ function reportFindings(agg,d){
     const units=outliers.reduce((s,p)=>s+discardInTop(p),0);
     const names=outliers.map(p=>`${p.name} (${p.rate.toFixed(1)}%)`).join(', ');
     F.push({tag:'TECHNIQUE',
-      h:outliers.length===1?'One collector carries the rate':`${outliers.length} collectors carry the rate`,
-      body:`${names} sit well above the ${overallRate.toFixed(2)}% baseline — ${fmtNum(units)} units between them. Retraining ${outliers.length===1?'this collector':'these '+outliers.length} is the single highest-yield action.`,
-      ar:'مجموعة موظفين نسبة استبعادهم أعلى من ضعف المتوسط — إعادة تدريبهم أولوية.'});
+      h:outliers.length===1?'One collector is far above the average rate':`${outliers.length} collectors are far above the average rate`,
+      body:`${names} ${outliers.length===1?'is':'are'} at least 1.5× the ${overallRate.toFixed(2)}% average, with ${fmtNum(units)} discarded units${outliers.length===1?'':' between them'}. Retraining ${outliers.length===1?'this collector':'them'} should come first.`,
+      ar:'موظفون نسبة استبعادهم مرة ونصف المتوسط أو أكثر — إعادة تدريبهم أولوية.'});
   } else {
-    F.push({tag:'TECHNIQUE', h:'Discard rate is evenly spread', body:`No collector sits at 1.5× the ${overallRate.toFixed(2)}% baseline or higher — the discard rate is not concentrated in a small group.`,
+    F.push({tag:'TECHNIQUE', h:'Discards are spread evenly across collectors', body:`No collector reaches 1.5× the ${overallRate.toFixed(2)}% average, so discards are not concentrated in a small group.`,
       ar:'لا يوجد موظف تتركز عنده نسبة الاستبعاد بشكل ملحوظ — التوزيع متوازن نسبياً.'});
   }
   const volumeReasons=topReasons.filter(([,v])=>/volume/i.test(v.desc));
   const volumeCount=volumeReasons.reduce((s,[,v])=>s+v.count,0);
   const volumePct=trackedDiscarded?volumeCount/trackedDiscarded*100:0;
   if(volumeReasons.length){
-    F.push({tag:'VOLUME', h:`Volume faults are ${Math.round(volumePct)}% of loss`,
-      body:`${volumeReasons.map(([c,v])=>`“${v.desc}” (${fmtNum(v.count)})`).join(' and ')} dominate: units stopping short of or exceeding the target volume. A scale check and a fixed cut-off call at the chair removes most of this before the bag leaves the donor.`,
+    F.push({tag:'VOLUME', h:`Volume faults are ${Math.round(volumePct)}% of tracked discards`,
+      body:`${volumeReasons.map(([c,v])=>`"${v.desc}" (${fmtNum(v.count)})`).join(' and ')} ${volumeReasons.length===1?'means':'mean'} the bag ended below or above the target volume. Checking the scale and stopping each draw at a fixed cut-off would prevent most of them at the chair.`,
       ar:'مشاكل الحجم تمثّل جزءاً كبيراً من الفاقد — ضبط الميزان ووقف السحب في الوقت المناسب يقلّل معظمها.'});
   } else if(topReasons.length){
     const [tc,tv]=topReasons[0], pct=trackedDiscarded?tv.count/trackedDiscarded*100:0;
-    F.push({tag:'TOP REASON', h:`“${tv.desc}” leads discard loss`, body:`${tc} alone accounts for ${fmtNum(tv.count)} units, ${pct.toFixed(1)}% of the tracked reasons — the natural first target for a process review.`,
+    F.push({tag:'TOP REASON', h:`"${tv.desc}" is the most common discard reason`, body:`${tc} accounts for ${fmtNum(tv.count)} units, ${pct.toFixed(1)}% of tracked discards, so it is the first reason to review.`,
       ar:'هذا السبب الأول يستحق مراجعة مستقلة لأنه يمثّل الحصة الأكبر من الفاقد.'});
   }
   const topCodeDesc=topReasons[0]?.[1]?.desc||'';
-  F.push({tag:'LOCATION', h: offsitePct>=40?'Off-site draws carry real weight':'Most draws stay on-site',
-    body:`${Math.round(offsitePct)}% of draws come from points outside 2001F and 2001D.${topCodeDesc?` “${topCodeDesc}” is the leading tracked discard reason overall — worth checking whether it clusters at off-site collection.`:''}`,
-    ar:'نسبة معتبرة من السحب تتم خارج نقاط المقر — تستحق مراجعة الالتزام بالإجراءات في الحملات الخارجية.'});
+  F.push({tag:'LOCATION', h: offsitePct>=40?'A large share of draws is off-site':'Most draws are on-site',
+    body:`${Math.round(offsitePct)}% of draws came from collection points other than 2001F and 2001D.${topCodeDesc?` The most common tracked discard reason overall is "${topCodeDesc}"; check whether it is more frequent at off-site draws.`:''}`,
+    ar:offsitePct>=40?'نسبة معتبرة من السحب تتم خارج نقاط المقر — تستحق مراجعة الالتزام بالإجراءات في الحملات الخارجية.':'معظم السحب يتم في نقاط المقر (2001F و2001D).'});
   return F.slice(0,3);
 }
 function renderReportPage(agg){
