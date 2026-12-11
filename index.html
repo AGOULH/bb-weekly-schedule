@@ -5021,7 +5021,7 @@ function dsRender(){
     const totCol=list.reduce((t,p)=>t+p.col,0), totDis=list.reduce((t,p)=>t+p.dis,0), mx=all[0]?.col||1;
     const tb=(rows,cols)=>`<table class="rk"><thead><tr><th>#</th><th>Staff</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((p,i)=>`<tr><td>${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td class="nm">${dsEsc(p.name)}</td>${cols.map(c=>`<td>${c[1](p)}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="9" class="empty">No data</td></tr>'}</tbody></table>`;
     h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🏅</span>Draws and Discarded Bags</h3>
-      <div class="hint" style="margin:-6px 0 10px">Source: ${rep.src} <b>${rep.agg.label}</b>${rep.exact?'':' — ⚠️ Covers only part of the selected period; for a full match, upload the latest List of donations and Discarded products files on the 📥 upload page'}${bySite?` — Site: ${siteLblEn}`:''}. Discarded bags = the six collection-related discard reasons (${TRACKED_DISCARD_CODES.join(', ')}), attributed to the staff member who drew the bag.${byWho?` — Staff: <b>${dsWho==='tech'?'Technical team (weekly schedule)':'Other staff'}</b>.`:''}${rep.agg.female?' Female discarded bags are counted on their own and are also part of the total (Female + Male = total) — they stay on the collector\'s account.':' (Female split unavailable: the saved report predates it — re-upload List of donations.)'}</div>
+      <div class="hint" style="margin:-6px 0 10px">Source: ${rep.src} <b>${rep.agg.label}</b>${rep.exact?'':' — ⚠️ Covers only part of the selected period. Upload the latest List of donations and Discarded products on the 📥 upload page to cover all of it'}${bySite?` — Site: ${siteLblEn}`:''}. Discarded bags counts the six collection-related reasons (${TRACKED_DISCARD_CODES.join(', ')}), each credited to the staff member who drew the bag.${byWho?` — Staff: <b>${dsWho==='tech'?'Technical team (weekly schedule)':'Other staff'}</b>.`:''}${rep.agg.female?' Female discarded bags are shown separately and are included in the total (Female + Male = total); they still count toward the collector who drew them.':' (No female split: this report was saved before the split existed. Re-upload List of donations.)'}</div>
       ${(()=>{
         const cards=[{id:'drUnits',lb:'Units Drawn',h:kpi('','Units Drawn',fmtNum(totCol),`${list.filter(p=>p.col>0).length} staff`)},
           {id:'drDisc',lb:'Discarded Bags',h:kpi('a','Discarded Bags (Collection Reasons)',fmtNum(totDis),pct(totDis,totCol)+' of drawn')}];
@@ -5037,12 +5037,12 @@ function dsRender(){
           ...(d.hasFC?[{id:'drFC',lb:'Female / Male Drawn columns'}]:[]),...(d.hasFD?[{id:'drFD',lb:'Female / Male Discarded columns'}]:[])];
         const vis=cards.filter(c=>on(c.id));
         return dsItemChips(items,'dsDrawChips')+(vis.length?`<div class="kpis">${vis.map(c=>c.h).join('')}</div>`:'')
-          +(items.every(it=>!on(it.id))?'<div class="hint">No items selected — choose items from the buttons above.</div>':''); })()}
+          +(items.every(it=>!on(it.id))?'<div class="hint">No items selected. Choose items with the buttons above.</div>':''); })()}
       <div class="row" style="align-items:flex-start">
         ${on('drTbl')?`<div style="flex:3;min-width:320px;overflow:auto;max-height:560px"><h3>🩸 Draws — All Staff (${all.length})</h3>${tb(all,[['Drawn',p=>`<b>${p.col}</b>`],['',p=>`<div class="bar"><i style="width:${p.col/mx*100}%"></i></div>`],...fcCols,...(showDis?[['Discarded',p=>p.dis]]:[]),...fmCols,['Rate',p=>p.col?p.rate.toFixed(1)+'%':'—']])}</div>`:''}
         ${on('drDisTbl')?`<div style="flex:2;min-width:280px;overflow:auto;max-height:560px"><h3>🗑️ Discarded Bags (${allDis.length})</h3>${tb(allDis,[['Discarded',p=>`<b>${p.dis}</b>`],...fmCols,['Drawn',p=>p.col],...fcCols,['Rate',p=>p.col?p.rate.toFixed(1)+'%':'—']])}</div>`:''}
       </div></div>`;
-  } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🏅</span>Draws and Discarded Bags</h3><div class="empty">No saved donation report within this period — upload List of donations and Discarded products on the 📥 upload page (they are filtered here automatically for any week or period during the session).</div></div>`;
+  } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🏅</span>Draws and Discarded Bags</h3><div class="empty">No saved donation report falls within this period. Upload List of donations and Discarded products on the 📥 upload page; during this session they are filtered automatically to whatever week or period you pick.</div></div>`;
   // ===== 2) الوحدات المستلمة والمحضّرة — بطاقات بنمط صفحة الإحصائيات (القيمة + مقارنة بالفترة السابقة المماثلة) =====
   if(DS.rec.length||DS.prep.length){
     const SC=['F','D','C','U'], rec=DS.rec.filter(r=>inR(r.dd)&&whoOk(r.u)), prep=DS.prep.filter(r=>inR(r.dd)&&whoOk(r.u));
@@ -5078,8 +5078,8 @@ function dsRender(){
     <div class="hint" style="margin:-6px 0 10px">Source: List of Operations — Site: <b>${siteLblEn}</b></div>
     ${dsItemChips(items)}
     ${[1,2,3].map(g=>{ const v=items.filter(it=>it.g===g&&!dsHidden.has(it.id)); return v.length?`<div class="kpis">${v.map(it=>card(it.c,it.lb,it.cur,it.ic||it.id)).join('')}</div>`:''; }).join('')}
-    ${items.every(it=>dsHidden.has(it.id))?'<div class="hint">No items selected — choose items from the buttons above.</div>':''}
-    <div class="hint">Reception and preparation are attributed to the donation date and collection site through the bag number in the Wateen report. Units donated outside the period of the uploaded Wateen report (e.g. CRYO from older plasma) are counted by operation date and included only when all sites are selected. Use the site buttons above for a per-site breakdown. Prepared = products of separation operations (SEP/SEP2/SEPR/SEPC), each product counted once per bag. <b>WHOLE BLOOD received = Separated (= RBC Leuco-Reduced + Non Leuco-Reduced) + Discarded before Separation (DISC operation on WHOLE BLOOD) + Pending Separation.</b> Discarded before Separation — Female / Male: donor gender from the Wateen report via the bag number; both are part of the total (bags not found in Wateen have no gender).</div></div>`;
+    ${items.every(it=>dsHidden.has(it.id))?'<div class="hint">No items selected. Choose items with the buttons above.</div>':''}
+    <div class="hint">Each received or prepared unit is dated and assigned a site from its donation, found by bag number in the Wateen report. Units donated before the uploaded Wateen report starts (for example CRYO from older plasma) are dated by operation and appear only when all sites are selected. Use the site buttons above to see one site. Prepared counts the products of separation operations (SEP/SEP2/SEPR/SEPC), once per product per bag. <b>WHOLE BLOOD received = Separated (RBC Leuco-Reduced + Non Leuco-Reduced) + Discarded before Separation (DISC on WHOLE BLOOD) + Pending Separation.</b> The Female and Male cards for Discarded before Separation take the donor's gender from the Wateen report by bag number. Both are part of the total; bags missing from Wateen have no gender.</div></div>`;
   } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🧪</span>Received and Prepared Units</h3><div class="empty">Upload <b>List of Operations</b> on the 📥 upload page to show this section.</div></div>`;
   // ===== 3) الصفائح: Pooling 5 days (Iso Group) و Treatment — يومي، بلا توزيع على نقاط السحب =====
   if(DS.pool.length||DS.tre.length){
@@ -5090,7 +5090,7 @@ function dsRender(){
     const wd=iso=>DS_DAY[new Date(iso+'T12:00:00').getDay()];
     const aboP={}; Object.entries(aboOut).forEach(([a,n])=>{ const k=dsAboKey(a); aboP[k]=(aboP[k]||0)+n; });
     h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🟡</span>Platelets</h3>
-    <div class="hint" style="margin:-6px 0 10px">Source: List of Operations — Pooling 5 days (Iso Group) &amp; Treatment, by operation date.</div>
+    <div class="hint" style="margin:-6px 0 10px">Source: List of Operations (Pooling 5 days (Iso Group) and Treatment), by operation date.</div>
     <div class="kpis">
       ${kpi('','Pools Prepared',fmtNum(T.out),ds.length>1?`Average ${(T.out/ds.length).toFixed(1)} per day · ${ds.length} days`:'')}
       ${kpi('g','Platelet Units Pooled',fmtNum(T.in),T.out?`${(T.in/T.out).toFixed(1)} units per pool`:'')}
@@ -5127,10 +5127,10 @@ function dsRender(){
     const hl=Object.values(hosp).sort((a,b)=>b.n-a.n), hmx=hl[0]?.n||1;
     const aboC={}; I.forEach(r=>aboC[r.abo]=(aboC[r.abo]||0)+1);
     h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🚚</span>Issuing Units</h3>
-    <div class="noprint" style="margin:-4px 0 10px"><div class="hint" style="margin:0">Issuing sector (choose one or more):</div><div class="cmp-chips" id="dsSecChips" style="margin:5px 0 0">${Object.entries(ISSUE_CATS).map(([c,x])=>{ const on=dsSecs.has(c); return `<button class="cmp-chip${on?' on':''}" data-c="${c}" aria-pressed="${on}">${x.lb}</button>`; }).join('')}<button class="btn ghost sm" data-c="all">All</button></div></div>
-    <div class="hint" style="margin:0 0 10px">Source: Delivered to outside — Sector: <b>${secLbl}</b> — by delivery date — not split by collection site. Every delivery row is counted: a unit returned and issued again to another hospital counts twice.</div>
+    <div class="noprint" style="margin:-4px 0 10px"><div class="hint" style="margin:0">Issuing sector (one or more):</div><div class="cmp-chips" id="dsSecChips" style="margin:5px 0 0">${Object.entries(ISSUE_CATS).map(([c,x])=>{ const on=dsSecs.has(c); return `<button class="cmp-chip${on?' on':''}" data-c="${c}" aria-pressed="${on}">${x.lb}</button>`; }).join('')}<button class="btn ghost sm" data-c="all">All</button></div></div>
+    <div class="hint" style="margin:0 0 10px">Source: Delivered to outside — Sector: <b>${secLbl}</b> · by delivery date, not split by collection site. Every delivery row counts, so a unit returned and issued again to another hospital counts twice.</div>
     ${unkAll.length?`<div class="iss-unk"><h4>⚠️ ${unkAll.length} client code${unkAll.length>1?'s are':' is'} not classified</h4>
-      <div class="hint" style="margin:0 0 8px">These codes are new or missing from the GOV classification file, so their units appear under <b>Unclassified</b>. Choose a sector and save — it applies to everyone using the site.</div>
+      <div class="hint" style="margin:0 0 8px">These codes are not in the GOV classification file, so their units appear under <b>Unclassified</b>. Choose a sector and save; the choice applies for everyone using the site.</div>
       <table class="rk"><thead><tr><th>Code</th><th>Hospital</th><th>Units (whole file)</th><th>Sector</th></tr></thead><tbody>
       ${unkAll.map(x=>`<tr><td><b>${dsEsc(x.c)}</b></td><td class="nm">${dsEsc(x.cn)||'—'}</td><td>${fmtNum(x.n)}</td><td><select class="inp" data-isscode="${dsEsc(x.c)}"><option value="">— choose —</option>${cats.map(c=>`<option value="${c}">${ISSUE_CATS[c].lb}</option>`).join('')}</select></td></tr>`).join('')}
       </tbody></table><div style="margin-top:8px"><button class="btn sm" id="issSaveCls">💾 Save classification</button></div></div>`:''}
