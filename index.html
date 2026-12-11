@@ -3154,8 +3154,8 @@ function renderReportPage(agg){
   const volumeCount=volumeReasons.reduce((s,[,v])=>s+v.count,0);
   const nonVolumeTop=topReasons.find(([,v])=>!/volume/i.test(v.desc));
   const calloutHtml=(volumeReasons.length||nonVolumeTop)?`<div class="rpt-callout"><div class="rpt-callout-lb">TOP DISCARD<br>DRIVERS</div><div class="rpt-callout-body">
-    ${volumeReasons.length?`Volume-related codes (${volumeReasons.map(([c])=>c).join(', ')}) together account for ${fmtNum(volumeCount)} units, ${(trackedDiscarded?volumeCount/trackedDiscarded*100:0).toFixed(1)}%. `:''}
-    ${nonVolumeTop?`“${nonVolumeTop[1].desc}” alone is ${fmtNum(nonVolumeTop[1].count)} units, ${(trackedDiscarded?nonVolumeTop[1].count/trackedDiscarded*100:0).toFixed(1)}%.`:''}
+    ${volumeReasons.length?`Volume codes (${volumeReasons.map(([c])=>c).join(', ')}) account for ${fmtNum(volumeCount)} units, ${(trackedDiscarded?volumeCount/trackedDiscarded*100:0).toFixed(1)}% of tracked discards. `:''}
+    ${nonVolumeTop?`"${nonVolumeTop[1].desc}" accounts for ${fmtNum(nonVolumeTop[1].count)} units, ${(trackedDiscarded?nonVolumeTop[1].count/trackedDiscarded*100:0).toFixed(1)}%.`:''}
     </div></div>`:'';
   const maxRate=Math.max(0.01,...rateRows.map(r=>r.rate));
   const rateTr=p=>`<tr${p.small?' class="rsmall"':''}><td>${p.name} <small style="color:var(--rmuted)">${p.id}</small></td><td class="rtot">${fmtNum(p.collected)}</td>${fcCells(p)}
@@ -3164,10 +3164,10 @@ function renderReportPage(agg){
   const rateTableHtml=(rateRows.length||smallRows.length)?`<div class="rpt-tablewrap"><table class="rpt-rate"><thead><tr><th>Staff</th><th>Drawn</th>${hasFC?'<th>Female Drawn</th><th>Male Drawn</th>':''}
     ${topReasons.map(([c,v])=>`<th title="${v.desc.replace(/"/g,'&quot;')}">${c}</th>`).join('')}<th>Discarded</th>${hasFD?'<th>Female Disc.</th><th>Male Disc.</th>':''}<th>Rate</th></tr></thead><tbody>
     ${rateRows.map(rateTr).join('')}
-    ${smallRows.length?`<tr><td colspan="${topReasons.length+4+(hasFD?2:0)+(hasFC?2:0)}" style="color:var(--rmuted);font-size:.85em;padding-top:14px">Below ${RATE_TABLE_MIN_DRAWN} draws — small sample, rate indicative only (not ranked) · أقل من ${RATE_TABLE_MIN_DRAWN} وحدة: النسبة استرشادية</td></tr>${smallRows.map(rateTr).join('')}`:''}
+    ${smallRows.length?`<tr><td colspan="${topReasons.length+4+(hasFD?2:0)+(hasFC?2:0)}" style="color:var(--rmuted);font-size:.85em;padding-top:14px">Fewer than ${RATE_TABLE_MIN_DRAWN} draws: small sample, so the rate is a rough guide and not ranked · أقل من ${RATE_TABLE_MIN_DRAWN} وحدة: النسبة استرشادية</td></tr>${smallRows.map(rateTr).join('')}`:''}
     </tbody></table></div>`:'<p class="rpt-foot">لا يوجد موظف بلغ الحد الأدنى من الوحدات المسحوبة لعرض جدول المعدّلات.</p>';
   const findings=reportFindings(agg,d);
-  const unmatchedNote=agg.unmatchedDiscard?` · ${fmtNum(agg.unmatchedDiscard)} units could not be matched to a draw`:'';
+  const unmatchedNote=agg.unmatchedDiscard?` · ${fmtNum(agg.unmatchedDiscard)} discarded units had no matching donation`:'';
   // (2026-11-23، طلب حسن) الفترة في رأس كل صفحة — حتى لو لم يُطبع الغلاف
   const perTag=`<span class="rpt-per">${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}</span>`;
 
@@ -3204,22 +3204,22 @@ function renderReportPage(agg){
       <div class="rpt-headrow"><h2 class="rpt-h2">Where the blood is drawn</h2><p class="rpt-ar-h">توزيع التبرعات على نقاط السحب ونسبة الاستبعاد العامة</p></div>
       <div class="rpt-kpirow">
         <div class="rpt-kpi"><div class="rpt-kpi-lb">Donations</div><div class="rpt-kpi-val">${fmtNum(agg.totalCollected)}</div><div class="rpt-kpi-sub">Site 2001, ${monthsSpan} months</div></div>
-        <div class="rpt-kpi"><div class="rpt-kpi-lb">Discarded</div><div class="rpt-kpi-val">${fmtNum(trackedDiscarded)}</div><div class="rpt-kpi-sub">in the ${topReasons.length} tracked reasons</div></div>
-        <div class="rpt-kpi"><div class="rpt-kpi-lb">Discard rate</div><div class="rpt-kpi-val">${overallRate.toFixed(2)}%</div><div class="rpt-kpi-sub">baseline across all staff</div></div>
+        <div class="rpt-kpi"><div class="rpt-kpi-lb">Discarded</div><div class="rpt-kpi-val">${fmtNum(trackedDiscarded)}</div><div class="rpt-kpi-sub">from the ${topReasons.length} tracked reasons</div></div>
+        <div class="rpt-kpi"><div class="rpt-kpi-lb">Discard rate</div><div class="rpt-kpi-val">${overallRate.toFixed(2)}%</div><div class="rpt-kpi-sub">average across all staff</div></div>
         <div class="rpt-kpi"><div class="rpt-kpi-lb">Off-site draws</div><div class="rpt-kpi-val">${offsitePct.toFixed(1)}%</div><div class="rpt-kpi-sub">outside 2001F / 2001D</div></div>
       </div>
       <div class="rpt-subhead"><span>Collection point split</span><span class="rpt-ar-inline">فرز نقاط السحب</span></div>
       <div class="rpt-barlist">
         ${siteRows.map(([lb,v])=>`<div class="rpt-barrow"><div class="rbl">${lb}</div><div class="rbtrack"><div class="rbfill" style="width:${agg.totalCollected?Math.round(v/agg.totalCollected*100):0}%;background:${lb==='Other'?'var(--rgray)':'var(--rblue)'}"></div></div><div class="rbnum">${fmtNum(v)}<small>${agg.totalCollected?(v/agg.totalCollected*100).toFixed(1):0}%</small></div></div>`).join('')}
       </div>
-      <p class="rpt-foot">Other = every collection point outside 2001F / 2001D, combined — mobile and campaign drives. باقي المواقع مجمّعة تحت Other.</p>
+      <p class="rpt-foot">Other combines every collection point outside 2001F and 2001D, such as mobile and campaign drives. باقي المواقع مجمّعة تحت Other.</p>
     </section>
 
     <section class="rpt-page" data-rp="drw">
       <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">02</span> —— DRAWS PER STAFF${perTag}</div>
       <div class="rpt-headrow"><h2 class="rpt-h2">Units drawn per collector</h2><p class="rpt-ar-h">عدد الوحدات المسحوبة لكل موظف، موزّعة على 2001F و2001D وباقي المواقع</p></div>
       <div class="rpt-twocol">${staffColHtml(colA)}${staffColHtml(colB)}</div>
-      <p class="rpt-foot-row"><span>${staffCount} staff IDs · ${fmtNum(agg.totalCollected)} donations · sorted by total drawn</span>${byCollected[0]?`<span>Top draw: ${byCollected[0].name} — ${fmtNum(byCollected[0].collected)} units</span>`:''}</p>
+      <p class="rpt-foot-row"><span>${staffCount} staff IDs · ${fmtNum(agg.totalCollected)} donations · sorted by total drawn</span>${byCollected[0]?`<span>Most units drawn: ${byCollected[0].name}, ${fmtNum(byCollected[0].collected)}</span>`:''}</p>
     </section>
 
     ${topReasons.length?`<section class="rpt-page" data-rp="rsn">
@@ -3231,7 +3231,7 @@ function renderReportPage(agg){
 
     ${sex?`<section class="rpt-page" data-rp="fem">
       <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">03·F</span> —— FEMALE DONORS${perTag}</div>
-      <div class="rpt-headrow"><h2 class="rpt-h2">Female discards, counted on their own</h2><p class="rpt-ar-h">الوحدات المتلفة للمتبرعات تُحسب لوحدها ثم تُضاف للعام — وتبقى على حساب الموظف الذي سحبها</p></div>
+      <div class="rpt-headrow"><h2 class="rpt-h2">Discards from female donors</h2><p class="rpt-ar-h">الوحدات المتلفة للمتبرعات تُحسب لوحدها ثم تُضاف للعام — وتبقى على حساب الموظف الذي سحبها</p></div>
       <div class="rpt-kpirow">
         <div class="rpt-kpi"><div class="rpt-kpi-lb">Female donations</div><div class="rpt-kpi-val">${fmtNum(sex.F.collected)}</div><div class="rpt-kpi-sub">${agg.totalCollected?(sex.F.collected/agg.totalCollected*100).toFixed(1):0}% of all donations</div></div>
         <div class="rpt-kpi"><div class="rpt-kpi-lb">Female discarded</div><div class="rpt-kpi-val">${fmtNum(sex.F.disc)}</div><div class="rpt-kpi-sub">${trackedDiscarded?(sex.F.disc/trackedDiscarded*100).toFixed(1):0}% of ${fmtNum(trackedDiscarded)} discarded</div></div>
@@ -3243,7 +3243,7 @@ function renderReportPage(agg){
           ${topReasons.map(([c])=>`<td class="${r.byReason[c]?'':'rmuted'}">${r.byReason[c]?fmtNum(r.byReason[c]):'·'}</td>`).join('')}
           <td class="rtot">${fmtNum(r.disc)}</td><td class="rtot">${r.collected&&r.lb!=='Unmatched'?r.rate.toFixed(2)+'%':'–'}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="rpt-foot-row"><span>Female + Male${sex.U.disc?' + Unmatched':''} = Total · Discarded = the six draw-related causes · gender from the GENDER column of List of donations, linked to each discarded bag by its unit number</span><span>${sex.U.disc?`Unmatched = discarded bags with no donation record in the uploaded file (gender unknown)`:''}</span></p>
+      <p class="rpt-foot-row"><span>Female + Male${sex.U.disc?' + Unmatched':''} = Total · Discarded counts the six draw-related causes · Gender comes from the GENDER column in List of donations, matched to each discarded bag by unit number</span><span>${sex.U.disc?`Unmatched: discarded bags with no donation record in the uploaded file, so gender is unknown`:''}</span></p>
     </section>`:''}
 
     <section class="rpt-page" data-rp="rate">
@@ -3251,24 +3251,24 @@ function renderReportPage(agg){
       <div class="rpt-headrow"><h2 class="rpt-h2">Discards per collector</h2><p class="rpt-ar-h">ربط كل وحدة مستبعدة بالموظف الذي سحبها — مرتّبة بنسبة الاستبعاد</p></div>
       ${rateTableHtml}
       <p class="rpt-foot" style="margin-top:6px">${topReasons.map(([c,v])=>`${c} — ${v.desc}`).join(' &nbsp;·&nbsp; ')}</p>
-      <p class="rpt-foot-row"><span>Ranked: staff with ${RATE_TABLE_MIN_DRAWN}+ draws.${omitted.length?` ${omitted.length} staff below ${RATE_TABLE_MIN_DRAWN} draws listed underneath, unranked (${fmtNum(omitted.reduce((s,p)=>s+p.collected,0))} draws, ${fmtNum(omitted.reduce((s,p)=>s+discardInTop(p),0))} discards combined).`:''} Discarded = the six draw-related causes only.</span><span>Baseline rate ${overallRate.toFixed(2)}%${unmatchedNote}</span></p>
+      <p class="rpt-foot-row"><span>Ranked: staff with ${RATE_TABLE_MIN_DRAWN} or more draws.${omitted.length?` ${omitted.length} staff with fewer draws are listed below without a rank (${fmtNum(omitted.reduce((s,p)=>s+p.collected,0))} draws, ${fmtNum(omitted.reduce((s,p)=>s+discardInTop(p),0))} discards in total).`:''} Discarded counts only the six draw-related causes.</span><span>Average rate ${overallRate.toFixed(2)}%${unmatchedNote}</span></p>
     </section>
 
     ${byDiscarded.length?`<section class="rpt-page" data-rp="site">
       <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">05</span> —— DISCARDS BY SITE${perTag}</div>
       <div class="rpt-headrow"><h2 class="rpt-h2">Where discards happened</h2><p class="rpt-ar-h">توزيع الأكياس المستبعدة لكل موظف حسب نقطة السحب الأصلية للوحدة</p></div>
       <div class="rpt-twocol">${discardSiteColHtml(colA2)}${discardSiteColHtml(colB2)}</div>
-      <p class="rpt-foot-row"><span>${byDiscarded.length} staff (all collectors, including zero) · ${fmtNum(byDiscarded.reduce((t,p)=>t+p.siteTotal,0))} units · ${d.siteAll?'all discard causes (saved before 10 Oct — re-upload the files for the six draw causes only)':'six draw-related causes only ('+TRACKED_DISCARD_CODES.join(', ')+')'}</span><span>نقطة السحب هنا هي نقطة سحب الوحدة نفسها (2001F/2001D/Other) وقت التبرع، وليست موقع تنفيذ الاستبعاد</span></p>
+      <p class="rpt-foot-row"><span>${byDiscarded.length} staff (all collectors, including zero) · ${fmtNum(byDiscarded.reduce((t,p)=>t+p.siteTotal,0))} units · ${d.siteAll?'all discard causes (report saved before 10 Oct; re-upload the files to count only the six draw causes)':'six draw-related causes only ('+TRACKED_DISCARD_CODES.join(', ')+')'}</span><span>نقطة السحب هنا هي نقطة سحب الوحدة نفسها (2001F/2001D/Other) وقت التبرع، وليست موقع تنفيذ الاستبعاد</span></p>
     </section>`:''}
 
     <section class="rpt-page rpt-dark" data-rp="fnd">
       <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">06</span> —— FINDINGS${perTag}</div>
-      <div class="rpt-headrow" style="border-bottom-color:var(--rd-line)"><h2 class="rpt-h2">What the numbers ask for</h2><p class="rpt-ar-h">ثلاث نتائج قابلة للتنفيذ</p></div>
+      <div class="rpt-headrow" style="border-bottom-color:var(--rd-line)"><h2 class="rpt-h2">What to act on</h2><p class="rpt-ar-h">ثلاث نتائج قابلة للتنفيذ</p></div>
       <div class="rpt-findings">
         ${findings.map((f,i)=>`<div class="rpt-finding"><div class="rpt-finding-eyebrow">0${i+1} · ${f.tag}</div>
           <div class="rpt-finding-h">${f.h}</div><div class="rpt-finding-body">${f.body}</div><div class="rpt-finding-ar">${f.ar}</div></div>`).join('')}
       </div>
-      <p class="rpt-foot-row" style="color:#8fa1b8;border-top-color:var(--rd-line)"><span>Site 2001 · ${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)} · the ${topReasons.length} tracked discard reasons</span><span>Matched ${fmtNum(agg.totalDiscarded-(agg.unmatchedDiscard||0))} of ${fmtNum(agg.totalDiscarded)} discarded units to a named collector</span></p>
+      <p class="rpt-foot-row" style="color:#8fa1b8;border-top-color:var(--rd-line)"><span>Site 2001 · ${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)} · the ${topReasons.length} tracked discard reasons</span><span>${fmtNum(agg.totalDiscarded-(agg.unmatchedDiscard||0))} of ${fmtNum(agg.totalDiscarded)} discarded units matched to a collector</span></p>
     </section>
   </div>
 
@@ -3402,7 +3402,7 @@ async function exportReportPptx(agg,d){
   if(on('fem')&&sex){
     s=P.addSlide(); s.background={color:'F2F1EE'};
     s.addText(secNo()+' —— FEMALE DONORS',{x:0.5,y:0.35,fontSize:11,color:MUT,charSpacing:2}); per();
-    s.addText('Female discards, counted on their own',{x:0.5,y:0.65,fontSize:24,bold:true,color:INK});
+    s.addText('Discards from female donors',{x:0.5,y:0.65,fontSize:24,bold:true,color:INK});
     [['Female donations',fmtNum(sex.F.collected)],['Female discarded',fmtNum(sex.F.disc)],['Female discard rate',sex.F.rate.toFixed(2)+'%'],['Male discard rate',sex.M.rate.toFixed(2)+'%']].forEach((k,i)=>{
       const x=0.5+i*2.75;
       s.addShape('line',{x,y:1.5,w:0,h:1.3,line:{color:LINE,width:1}});
@@ -3414,7 +3414,7 @@ async function exportReportPptx(agg,d){
     [sex.F,sex.M,...(sex.U.disc||sex.U.collected?[sex.U]:[]),sex.T].forEach(r=>rows.push([{text:r.lb,options:{bold:true}},r.lb==='Unmatched'&&!r.collected?'–':fmtNum(r.collected),
       ...topReasons.map(([c])=>r.byReason[c]?fmtNum(r.byReason[c]):'·'),{text:fmtNum(r.disc),options:{bold:true}},r.collected&&r.lb!=='Unmatched'?r.rate.toFixed(2)+'%':'–']));
     s.addTable(rows,{x:0.5,y:3.2,w:10.7,fontSize:11,border:{type:'solid',color:LINE,pt:0.5}});
-    s.addText(`Female + Male${sex.U.disc?' + Unmatched (no donation record)':''} = Total · six draw-related causes · female discards stay on the collector's account`,{x:0.5,y:7.4,w:10.7,fontSize:9,color:MUT});
+    s.addText(`Female + Male${sex.U.disc?' + Unmatched (no donation record)':''} = Total · six draw-related causes · female discards still count toward the collector who drew them`,{x:0.5,y:7.4,w:10.7,fontSize:9,color:MUT});
   }
   if(on('rate')&&rateRows.length){
     s=P.addSlide(); s.background={color:'F2F1EE'};
@@ -3438,7 +3438,7 @@ async function exportReportPptx(agg,d){
   const findings=reportFindings(agg,d);
   s=P.addSlide(); s.background={color:DARK};
   s.addText(secNo()+' —— FINDINGS',{x:0.5,y:0.35,fontSize:11,color:'9FB0C4',charSpacing:2}); per('FFFFFF');
-  s.addText('What the numbers ask for',{x:0.5,y:0.65,fontSize:26,bold:true,color:'FFFFFF'});
+  s.addText('What to act on',{x:0.5,y:0.65,fontSize:26,bold:true,color:'FFFFFF'});
   findings.forEach((f,i)=>{
     const x=0.5+i*3.85;
     s.addText(`0${i+1} · ${f.tag}`,{x,y:1.7,w:3.6,fontSize:10,bold:true,color:'9FB0C4'});
