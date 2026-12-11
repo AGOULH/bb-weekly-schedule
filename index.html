@@ -268,6 +268,19 @@ table.rpt-rate .rratebar{display:inline-block;height:6px;background:var(--rblue2
 .rpt-finding-h{font:600 18px/1.25 var(--rdisp);font-weight:400;margin-bottom:10px;color:#fff}
 .rpt-finding-body{font:400 13px/1.6 var(--rsans);color:#c7d1dc;margin-bottom:10px}
 .rpt-finding-ar{font-family:'Cairo';font-weight:600;font-size:12.5px;line-height:1.7;color:#8fa1b8;direction:rtl;text-align:right;margin-top:auto;padding-top:10px;border-top:1px solid var(--rd-line);min-height:calc(5.1em + 11px)}
+.rpt-doc{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rline);border-bottom:0;margin-bottom:18px}
+.rpt-doc>div{padding:9px 12px;border-inline-start:1px solid var(--rline);border-bottom:1px solid var(--rline);min-width:0}
+.rpt-doc>div:nth-child(3n+1){border-inline-start:0}
+.rpt-doc .k{font:600 9px/1 var(--rsans);letter-spacing:.08em;text-transform:uppercase;color:var(--rmuted);margin-bottom:5px}
+.rpt-doc .v{font:600 12.5px/1.35 var(--rsans);color:var(--rink)}
+.rpt-qi-st{font-weight:700;white-space:nowrap}.rpt-qi-st.ok{color:#1F7A47}.rpt-qi-st.no{color:#B3261E}.rpt-qi-st.na{color:var(--rgray);font-weight:600}
+table.rpt-rate td.wrap,table.rpt-rate th.wrap{white-space:normal;text-align:left}
+input.qi-in{width:100%;min-width:56px;border:1px solid var(--rline);background:#fff;padding:4px 6px;font:inherit;color:inherit;border-radius:3px;box-sizing:border-box}
+@media print{ input.qi-in{border:0;padding:0;background:none} input.qi-in::placeholder{color:transparent} }
+body.rep-printing input.qi-in{border:0;padding:0;background:none}
+.printonly{display:none}
+@media print{ #reportSheet .printonly{display:inline!important} #reportSheet .noprint{display:none!important} }
+body.rep-printing #reportSheet .printonly{display:inline!important}body.rep-printing #reportSheet .noprint{display:none!important}
 .rpt-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px;direction:rtl}
 .rpt-unmapped{margin-top:16px}
 @media(max-width:900px){
@@ -3092,11 +3105,11 @@ function reportFindings(agg,d){
   const F=[];
   const outliers=byCollected.filter(p=>p.collected>=20)
     .map(p=>({...p,rate:p.collected?discardInTop(p)/p.collected*100:0}))
-    .filter(p=>overallRate>0&&p.rate>=overallRate*1.5).sort((a,b)=>b.rate-a.rate).slice(0,4);
+    .filter(p=>overallRate>0&&p.rate>=overallRate*1.5).sort((a,b)=>b.rate-a.rate);
   if(outliers.length){
-    const units=outliers.reduce((s,p)=>s+discardInTop(p),0);
+    const units=outliers.reduce((s,p)=>s+discardInTop(p),0), shown=outliers.slice(0,4), more=outliers.length-shown.length;
     const enList=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a[a.length-1];
-    const names=enList(outliers.map(p=>`${p.name} (${p.rate.toFixed(1)}%)`));
+    const names=enList([...shown.map(p=>`${p.name} (${p.rate.toFixed(1)}%)`),...(more?[`${more} more`]:[])]);
     F.push({tag:'TECHNIQUE',
       h:outliers.length===1?'One collector is far above the average rate':`${outliers.length} collectors are far above the average rate`,
       body:`${names} ${outliers.length===1?'is':'are'} at least 1.5× the ${overallRate.toFixed(2)}% average, with ${fmtNum(units)} discarded units${outliers.length===1?'':' between them'}. Retraining ${outliers.length===1?'this collector':'them'} should come first.`,
@@ -3170,14 +3183,18 @@ function renderReportPage(agg){
   const findings=reportFindings(agg,d);
   const unmatchedNote=agg.unmatchedDiscard?` · ${fmtNum(agg.unmatchedDiscard)} discarded units had no matching donation`:'';
   // (2026-11-23، طلب حسن) الفترة في رأس كل صفحة — حتى لو لم يُطبع الغلاف
-  const perTag=`<span class="rpt-per">${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}</span>`;
+  const std=REP_STDS[repStd], docNo=std?qiDocNo(agg):'';
+  if(std) qiLoad(agg);
+  const perTag=`<span class="rpt-per">${std?`${docNo} · v${dsEsc(QI_CFG.version)} · `:''}${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}</span>`;
 
   let html=`
   <div class="rpt-actions noprint"><div>📊 التقرير المعروض الآن — <b class="bidi-ltr">${agg.label}</b>${agg.who?` — موظفو السحب: <b dir="ltr">${repWhoLbl(agg.who)}</b>`:''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="repSaveBtn">💾 حفظ التقرير</button><button class="btn amber sm" id="repPdfBtn">🖨️ PDF</button><button class="btn teal sm" id="repPptxBtn">📊 PowerPoint</button></div>
     <div class="hint" id="repPgPick" style="flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap" title="الصفحات التي تدخل PDF/PowerPoint — المستبعدة تظهر باهتة هنا">صفحات الطباعة:
-      ${REP_PAGES.map(([k,lb])=>`<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-rp="${k}"${repPgOff.has(k)?'':' checked'}> <span dir="ltr">${lb}</span></label>`).join('')}
+      ${REP_PAGES.filter(([k])=>k!=='qi'||std).map(([k,lb])=>`<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-rp="${k}"${repPgOff.has(k)?'':' checked'}> <span dir="ltr">${lb}</span></label>`).join('')}
       <button class="btn ghost sm" data-rpall="1">الكل</button></div>
+    <div class="hint" id="repStdPick" style="flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap" title="يضيف بيانات الوثيقة ومؤشرات الجودة بأهدافها والإجراءات التصحيحية">🏅 معيار الاعتماد:
+      ${[['','بدون'],...Object.entries(REP_STDS).map(([k,v])=>[k,v.lb])].map(([k,lb])=>`<button class="cmp-chip${repStd===k?' on':''}" data-std="${k}" aria-pressed="${repStd===k}">${lb}</button>`).join('')}</div>
   </div>
   <div class="rpt" id="reportSheet">
     <section class="rpt-page rpt-cover" data-rp="cover">
@@ -3191,6 +3208,7 @@ function renderReportPage(agg){
           <div><span class="rpt-meta-label">Period</span><span class="rpt-meta-val">${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}</span></div>
           <div><span class="rpt-meta-label">Source</span><span class="rpt-meta-val">List of donations · Discarded products</span></div>
           ${agg.who?`<div><span class="rpt-meta-label">Staff</span><span class="rpt-meta-val">${repWhoLbl(agg.who)}</span></div>`:''}
+          ${std?`<div><span class="rpt-meta-label">Document</span><span class="rpt-meta-val">${docNo} · v${dsEsc(QI_CFG.version)}</span></div><div><span class="rpt-meta-label">Standard</span><span class="rpt-meta-val">${std.lb}</span></div>`:''}
         </div>
       </div>
       <div class="rpt-cover-right">
@@ -3271,6 +3289,7 @@ function renderReportPage(agg){
       </div>
       <p class="rpt-foot-row" style="color:#8fa1b8;border-top-color:var(--rd-line)"><span>Site 2001 · ${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)} · the ${topReasons.length} tracked discard reasons</span><span>${fmtNum(agg.totalDiscarded-(agg.unmatchedDiscard||0))} of ${fmtNum(agg.totalDiscarded)} discarded units matched to a collector</span></p>
     </section>
+    ${std?qiSectionHtml(agg,d,std,docNo,perTag):''}
   </div>
 
   ${unmapped.length?`<div class="card noprint rpt-unmapped"><h3>👤 موظفون بلا اسم مسجَّل لهذا القسم (${unmapped.length})</h3>
@@ -3281,6 +3300,8 @@ function renderReportPage(agg){
   $('#reportOut').innerHTML=html;
   repApplyPages();
   $$('#repPgPick input').forEach(c=>c.onchange=()=>{ c.checked?repPgOff.delete(c.dataset.rp):repPgOff.add(c.dataset.rp); LS.set('bb_rep_pages',[...repPgOff]); repApplyPages(); });
+  $$('#repStdPick [data-std]').forEach(b=>b.onclick=()=>{ repStd=b.dataset.std; LS.set('bb_rep_std',repStd); renderReportPage(agg); });
+  if(std) qiBind(agg,d);
   $('#repPgPick [data-rpall]').onclick=()=>{ repPgOff.clear(); LS.set('bb_rep_pages',[]); $$('#repPgPick input').forEach(c=>c.checked=true); repApplyPages(); };
 
   $$('[data-namesave]').forEach(b=>b.onclick=async()=>{
@@ -3300,7 +3321,78 @@ function renderReportPage(agg){
   $('#repPptxBtn').onclick=()=>exportReportPptx(agg,d);
 }
 // ===== اختيار صفحات التقرير للطباعة/PowerPoint (2026-10-27، طلب حسن) — المُلغى لكل متصفح في bb_rep_pages =====
-const REP_PAGES=[['cover','Cover'],['ov','Overview'],['drw','Draws per staff'],['rsn','Discard reasons'],['fem','Female donors'],['rate','Rate by staff'],['site','Discards by site'],['fnd','Findings']];
+const REP_PAGES=[['cover','Cover'],['ov','Overview'],['drw','Draws per staff'],['rsn','Discard reasons'],['fem','Female donors'],['rate','Rate by staff'],['site','Discards by site'],['fnd','Findings'],['qi','Quality indicators']];
+// ===== (2026-12-11، طلب حسن) معيار الاعتماد CBAHI / AABB / CAP: بيانات الوثيقة + مؤشرات جودة بأهداف + إجراءات تصحيحية =====
+// الأهداف وبادئة رقم الوثيقة والإصدار في settings/qiStd؛ الإجراءات التصحيحية لكل تقرير في qiCapa/{from_to[_who]}. لا أهداف افتراضية — يحددها بنك الدم.
+const REP_STDS={
+  cbahi:{lb:'CBAHI',full:'CBAHI (Saudi Central Board for Accreditation of Healthcare Institutions) — Blood Bank Standards'},
+  aabb:{lb:'AABB',full:'AABB Standards for Blood Banks and Transfusion Services'},
+  cap:{lb:'CAP',full:'CAP Laboratory Accreditation Program — Transfusion Medicine Checklist'}};
+let repStd=LS.get('bb_rep_std',''); if(!REP_STDS[repStd]) repStd='';
+let QI_CFG={prefix:'DCBB-QI',version:'1.0',targets:{}}, QI_CFG_ST=0; // 0 لم يُقرأ، 1 جارٍ، 2 قُرئ
+const QI_CAPA={}, QI_CAPA_ST={};
+const qiRepId=agg=>`${agg.dateFrom}_${agg.dateTo}${agg.who?'_'+agg.who:''}`;
+const qiDocNo=agg=>`${dsEsc(QI_CFG.prefix||'DCBB-QI')}-DON-${agg.dateTo.slice(0,7)}${agg.who?'-'+agg.who.toUpperCase():''}`;
+function qiLoad(agg){
+  const id=qiRepId(agg); let need=false;
+  if(!QI_CFG_ST){ QI_CFG_ST=1; need=true; cloudGet('settings','qiStd').then(v=>{ if(v) QI_CFG={...QI_CFG,...v,targets:{...(v.targets||{})}}; }).catch(()=>{}).finally(()=>{ QI_CFG_ST=2; qiRerender(agg); }); }
+  if(!QI_CAPA_ST[id]){ QI_CAPA_ST[id]=1; cloudGet('qiCapa',id).then(v=>{ QI_CAPA[id]=v?.items||{}; }).catch(()=>{ QI_CAPA[id]={}; }).finally(()=>{ QI_CAPA_ST[id]=2; qiRerender(agg); }); }
+}
+function qiRerender(agg){ if(repStd&&$('#reportSheet')&&!document.activeElement?.classList?.contains('qi-in')) renderReportPage(agg); }
+function repQI(agg,d){
+  const {byCollected,topReasons,trackedDiscarded,discardInTop,overallRate}=d, T=agg.totalCollected||0;
+  const vol=topReasons.filter(([,v])=>/volume/i.test(v.desc)).reduce((a,[,v])=>a+v.count,0);
+  const outl=byCollected.filter(p=>p.collected>=20&&overallRate>0&&discardInTop(p)/p.collected*100>=overallRate*1.5).length;
+  const pct=(n,dn)=>dn?n/dn*100:null, mt=agg.totalDiscarded-(agg.unmatchedDiscard||0);
+  return [
+    {id:'disc',name:'Discard rate, draw-related causes',def:`Units discarded for ${topReasons.map(([c])=>c).join(', ')||'the tracked causes'} ÷ donations`,val:pct(trackedDiscarded,T),num:trackedDiscarded,den:T,unit:'%',dir:'low'},
+    {id:'vol',name:'Volume-related discard rate',def:'Units discarded for low or high volume ÷ donations',val:pct(vol,T),num:vol,den:T,unit:'%',dir:'low'},
+    {id:'all',name:'All-cause discard rate',def:'All discarded units in the period ÷ donations',val:pct(agg.totalDiscarded,T),num:agg.totalDiscarded,den:T,unit:'%',dir:'low'},
+    {id:'trace',name:'Discard traceability to collector',def:'Discarded units matched by unit number to the staff who drew them ÷ all discarded units',val:pct(mt,agg.totalDiscarded),num:mt,den:agg.totalDiscarded,unit:'%',dir:'high'},
+    {id:'outl',name:'Collectors at 1.5× the average rate or higher',def:'Collectors with 20 or more draws whose draw-related discard rate is at least 1.5× the overall rate',val:outl,unit:'',dir:'low'}];
+}
+function qiStatus(q){
+  const t=QI_CFG.targets?.[q.id];
+  if(t==null||t===''||q.val==null) return {k:'na',lb:'No target set'};
+  const ok=q.dir==='low'?q.val<=+t:q.val>=+t; return ok?{k:'ok',lb:'Met'}:{k:'no',lb:'Not met'};
+}
+const qiFmt=q=>q.val==null?'–':(q.unit==='%'?q.val.toFixed(2)+'%':fmtNum(q.val));
+function qiSectionHtml(agg,d,std,docNo,perTag){
+  const Q=repQI(agg,d), id=qiRepId(agg), capa=QI_CAPA[id]||{}, miss=Q.filter(q=>qiStatus(q).k==='no'), noT=Q.every(q=>qiStatus(q).k==='na');
+  const fld=(k,lb,v)=>`<div><div class="k">${lb}</div><div class="v">${v}</div></div>`;
+  const inp=(attr,v,ph='')=>`<input class="qi-in" ${attr} value="${dsEsc(v??'')}" placeholder="${ph}">`;
+  return `<section class="rpt-page" data-rp="qi">
+      <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">08</span> —— QUALITY INDICATORS${perTag}</div>
+      <div class="rpt-headrow"><h2 class="rpt-h2">Quality indicators and corrective actions</h2><p class="rpt-ar-h">مؤشرات الجودة مقابل الأهداف، والإجراءات التصحيحية للمؤشرات التي لم تتحقق · ${std.lb}</p></div>
+      <div class="rpt-doc">
+        ${fld('no','Document No.',docNo)}${fld('ver','Version',`<span class="noprint">${inp('data-qcfg="version" style="max-width:90px"',QI_CFG.version)}</span><span class="printonly">${dsEsc(QI_CFG.version)}</span>`)}${fld('iss','Issued',fmtDMY(new Date().toISOString().slice(0,10)))}
+        ${fld('std','Reference standard',std.full)}${fld('per','Period',`${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}`)}${fld('src','Data source','Blood bank system exports: List of donations, Discarded products')}
+      </div>
+      <div class="rpt-tablewrap"><table class="rpt-rate"><thead><tr><th>#</th><th class="wrap">Indicator</th><th class="wrap">Definition</th><th>Numerator / Denominator</th><th>Result</th><th>Target</th><th>Status</th></tr></thead><tbody>
+        ${Q.map((q,i)=>{ const st=qiStatus(q), t=QI_CFG.targets?.[q.id];
+          return `<tr><td>${i+1}</td><td class="wrap"><b>${q.name}</b></td><td class="wrap" style="color:var(--rmuted)">${q.def}</td><td>${q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–'}</td><td class="rtot">${qiFmt(q)}</td>
+            <td style="min-width:96px"><span class="noprint">${q.dir==='low'?'≤':'≥'} ${inp(`data-qt="${q.id}" type="number" step="any" style="max-width:70px"`,t,'—')}${q.unit}</span><span class="printonly">${t==null||t===''?'–':`${q.dir==='low'?'≤':'≥'} ${t}${q.unit}`}</span></td>
+            <td><span class="rpt-qi-st ${st.k}">${st.lb}</span></td></tr>`; }).join('')}
+      </tbody></table></div>
+      <div class="rpt-subhead" style="margin-top:14px"><span>Corrective and preventive actions (CAPA)</span><span class="rpt-ar-inline">الإجراءات التصحيحية</span></div>
+      ${miss.length?`<div class="rpt-tablewrap"><table class="rpt-rate"><thead><tr><th class="wrap">Indicator</th><th class="wrap">Root cause</th><th class="wrap">Action</th><th class="wrap">Responsible</th><th>Due date</th></tr></thead><tbody>
+        ${miss.map(q=>{ const c=capa[q.id]||{}; const cell=(f,ph)=>`<td class="wrap">${inp(`data-capa="${q.id}" data-f="${f}"`,c[f],ph)}</td>`;
+          return `<tr><td class="wrap"><b>${q.name}</b><br><small style="color:var(--rmuted)">${qiFmt(q)} vs target ${q.dir==='low'?'≤':'≥'} ${QI_CFG.targets[q.id]}${q.unit}</small></td>${cell('cause','Root cause')}${cell('action','Action to take')}${cell('owner','Name / role')}<td>${inp(`data-capa="${q.id}" data-f="due" style="max-width:120px"`,c.due,'dd/mm/yyyy')}</td></tr>`; }).join('')}
+      </tbody></table></div>`
+      :`<p class="rpt-foot" style="margin:6px 0 0">${noT?'No targets are set yet. Enter a target for each indicator above (per the blood bank quality policy) to evaluate it.':'All indicators with a target met it in this period; no corrective action is required.'}</p>`}
+      <p class="rpt-foot-row"><span>Targets are set by the blood bank and saved for all reports · Status: Met / Not met against the target · Rates use the same definitions as the pages above</span><span>${docNo} · v${dsEsc(QI_CFG.version)}</span></p>
+    </section>`;
+}
+function qiBind(agg,d){
+  const id=qiRepId(agg); let tm=null;
+  const saveCfg=()=>{ clearTimeout(tm); tm=setTimeout(async()=>{ try{ await cloudSet('settings','qiStd',QI_CFG); toast('تم حفظ الأهداف ✓'); }catch(e){ toast('⚠️ تعذّر الحفظ: '+e.message); } },600); };
+  $$('#reportSheet [data-qt]').forEach(el=>el.onchange=()=>{ const v=el.value.trim(); QI_CFG.targets={...QI_CFG.targets}; if(v==='') delete QI_CFG.targets[el.dataset.qt]; else QI_CFG.targets[el.dataset.qt]=+v; saveCfg(); renderReportPage(agg); });
+  $$('#reportSheet [data-qcfg]').forEach(el=>el.onchange=()=>{ QI_CFG[el.dataset.qcfg]=el.value.trim()||'1.0'; saveCfg(); renderReportPage(agg); });
+  $$('#reportSheet [data-capa]').forEach(el=>el.onchange=async()=>{
+    const it=QI_CAPA[id]=QI_CAPA[id]||{}; (it[el.dataset.capa]=it[el.dataset.capa]||{})[el.dataset.f]=el.value.trim();
+    try{ await cloudSet('qiCapa',id,{items:it,dateFrom:agg.dateFrom,dateTo:agg.dateTo,who:agg.who||'',updatedAt:new Date().toISOString()}); toast('تم حفظ الإجراء ✓'); }catch(e){ toast('⚠️ تعذّر الحفظ: '+e.message); }
+  });
+}
 let repPgOff=new Set(LS.get('bb_rep_pages',[]));
 function repApplyPages(){
   const pgs=$$('#reportSheet .rpt-page'); pgs.forEach(p=>{ p.classList.toggle('rp-off',repPgOff.has(p.dataset.rp)); p.classList.remove('rp-last'); });
@@ -3339,7 +3431,8 @@ async function exportReportPptx(agg,d){
   let s;
   // (2026-11-23، طلب حسن) ترقيم متتابع للشرائح المختارة + الفترة أعلى كل شريحة
   let secN=0; const secNo=()=>String(++secN).padStart(2,'0');
-  const PER=`${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}`;
+  const std=REP_STDS[repStd], docNo=std?qiDocNo(agg):'';
+  const PER=`${std?`${docNo} · v${QI_CFG.version} · `:''}${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}`;
   const per=(c=INK)=>s.addText(PER,{x:5.7,y:0.3,w:5.5,h:0.3,fontSize:10.5,bold:true,color:c,align:'right'});
   if(on('cover')){
   s=P.addSlide(); s.background={color:DARK};
@@ -3347,6 +3440,7 @@ async function exportReportPptx(agg,d){
   s.addText('Donation & Discard\nStatistics',{x:0.6,y:1.0,w:6.5,fontSize:34,bold:true,color:'FFFFFF',fontFace:'Arial Black'});
   s.addText(`Period: ${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · Staff: ${repWhoLbl(agg.who)}`:''}`,{x:0.6,y:6.9,fontSize:11,color:'FFFFFF'});
   s.addText('Source: List of donations · Discarded products',{x:0.6,y:7.2,fontSize:11,color:'9FB0C4'});
+  if(std) s.addText(`Document ${docNo} · v${QI_CFG.version} · Standard: ${std.lb}`,{x:0.6,y:6.6,fontSize:11,color:'FFFFFF',bold:true});
   const coverStats=[['Donations',fmtNum(agg.totalCollected)],['Staff IDs',String(byCollected.length)],['Discarded units',`${fmtNum(trackedDiscarded)} · ${topReasons.length} codes`]];
   coverStats.forEach((k,i)=>{
     s.addText(k[1],{x:7.6,y:0.9+i*2.2,w:3.4,fontSize:38,bold:true,color:'FFFFFF'});
@@ -3446,6 +3540,26 @@ async function exportReportPptx(agg,d){
     s.addText(f.h,{x,y:2.0,w:3.6,h:0.8,fontSize:15,bold:true,color:'FFFFFF',valign:'top',margin:0});
     s.addText(f.body,{x,y:2.9,w:3.6,h:3.2,fontSize:10.5,color:'C7D1DC',valign:'top',margin:0});
   });
+  }
+  if(std&&on('qi')){
+    const Q=repQI(agg,d), capa=QI_CAPA[qiRepId(agg)]||{}, miss=Q.filter(q=>qiStatus(q).k==='no');
+    const H=t=>({text:t,options:{bold:true,fill:{color:INK},color:'FFFFFF'}});
+    s=P.addSlide(); s.background={color:'F2F1EE'};
+    s.addText(secNo()+' —— QUALITY INDICATORS',{x:0.5,y:0.35,fontSize:11,color:MUT,charSpacing:2}); per();
+    s.addText('Quality indicators and corrective actions',{x:0.5,y:0.65,fontSize:22,bold:true,color:INK});
+    s.addText(`Document ${docNo} · Version ${QI_CFG.version} · Issued ${fmtDMY(new Date().toISOString().slice(0,10))} · Reference: ${std.full} · Source: List of donations, Discarded products`,{x:0.5,y:1.15,w:10.7,h:0.45,fontSize:9,color:MUT,valign:'top',margin:0});
+    const stc={ok:'1F7A47',no:'B3261E',na:'9CA1A6'};
+    const rows=[[H('#'),H('Indicator'),H('Definition'),H('Num / Den'),H('Result'),H('Target'),H('Status')]];
+    Q.forEach((q,i)=>{ const st=qiStatus(q), t=QI_CFG.targets?.[q.id];
+      rows.push([String(i+1),{text:q.name,options:{bold:true}},{text:q.def,options:{color:MUT}},q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–',{text:qiFmt(q),options:{bold:true}},t==null||t===''?'–':`${q.dir==='low'?'≤':'≥'} ${t}${q.unit}`,{text:st.lb,options:{bold:true,color:stc[st.k]}}]); });
+    s.addTable(rows,{x:0.5,y:1.65,w:10.7,colW:[0.35,2.3,3.85,1.3,0.95,0.9,1.05],fontSize:9.5,border:{type:'solid',color:LINE,pt:0.5}});
+    const y2=1.65+0.52*(Q.length+1)+0.3; // صفوف التعريف تلتف لسطرين
+    s.addText('CORRECTIVE AND PREVENTIVE ACTIONS (CAPA)',{x:0.5,y:y2,fontSize:11,bold:true,color:INK});
+    if(miss.length){
+      const r2=[[H('Indicator'),H('Root cause'),H('Action'),H('Responsible'),H('Due date')]];
+      miss.forEach(q=>{ const c=capa[q.id]||{}; r2.push([{text:`${q.name} (${qiFmt(q)})`,options:{bold:true}},c.cause||'',c.action||'',c.owner||'',c.due||'']); });
+      s.addTable(r2,{x:0.5,y:y2+0.35,w:10.7,colW:[2.6,2.6,2.9,1.5,1.1],fontSize:9.5,border:{type:'solid',color:LINE,pt:0.5}});
+    } else s.addText(Q.every(q=>qiStatus(q).k==='na')?'No targets are set yet.':'All indicators with a target met it in this period; no corrective action is required.',{x:0.5,y:y2+0.35,w:10.7,fontSize:10.5,color:MUT});
   }
   await P.writeFile({fileName:`Donations_Analysis_${agg.label.replace(/ /g,'_')}${agg.who?'_'+repWhoLbl(agg.who).replace(/ /g,'_'):''}.pptx`});
 }
