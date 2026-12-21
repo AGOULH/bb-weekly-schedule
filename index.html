@@ -731,6 +731,11 @@ table.rk.iss-mx td.nm{text-align:left}table.rk.iss-mx td.tot,table.rk.iss-mx tr.
   box-shadow:0 6px 16px -8px rgba(27,58,107,.6),inset 0 -3px 0 var(--amber);font-family:Arial,sans-serif}
 .card h3.ds-sec .si{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--amber);font-size:19px;line-height:1;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 @media print{.card h3.ds-sec{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* (2026-12-21، طلب حسن) زر «طباعة القسم» بجانب عنوان كل قسم، والأقسام غير المحددة في «أقسام التقرير» باهتة على الشاشة ولا تُطبع حتى بطباعة المتصفح المباشرة (⌘P) */
+.ds-sechd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ds-sechd h3.ds-sec{order:2}.ds-sechd .ds-secprint{order:1;margin-bottom:14px}
+@media screen{#dashOut>.card.ds-xoff{opacity:.4}}
+@media print{#dashOut>.card.ds-xoff{display:none!important}}
 .ds-en{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:Arial}
 /* ===== تقرير Donors and Blood Components المطبوع (#dsPrint) — يظهر فقط عند التصدير ===== */
 /* ===== التقرير المطبوع: هوية واحدة متناسقة (2026-10-12، طلب حسن — «بفكر مصمم») =====
@@ -5395,6 +5400,7 @@ function dsRender(){
     </div>`;
   } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🚚</span>Issuing Units</h3><div class="empty">Upload <b>Delivered to outside</b> on the 📥 upload page to show this section.</div></div>`;
   $('#dashOut').innerHTML=h;
+  dsSecTools();
   $('#issSaveCls')?.addEventListener('click',async()=>{
     const add={}; $$('[data-isscode]').forEach(s=>{ if(s.value) add[s.dataset.isscode]=s.value; });
     if(!Object.keys(add).length){ toast('اختر التصنيف أولاً'); return; }
@@ -5434,6 +5440,18 @@ const DS_XSECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Rece
 let dsXOff=new Set(LS.get('bb_ds_xsecs',[]));
 const dsSecKey=t=>/^Donors/.test(t)?'don':/^Draws/.test(t)?'drw':/^Received/.test(t)?'rec':/^Platelets/.test(t)?'plt':/^Issuing/.test(t)?'iss':'';
 const dsXPick=secs=>secs.filter(s=>!dsXOff.has(dsSecKey(s.title)));
+// على الشاشة: القسم غير المحدد باهت (ولا يُطبع بـ ⌘P)، وزر «🖨️ طباعة القسم» بجانب عنوان كل قسم فيه بيانات
+function dsApplyX(){ $$('#dashOut > .card').forEach(c=>{ const h=c.querySelector('h3.ds-sec'); if(h) c.classList.toggle('ds-xoff',dsXOff.has(dsSecKey(h.textContent.replace(h.querySelector('.si')?.textContent||'','').trim()))); }); }
+function dsSecTools(){
+  $$('#dashOut > .card').forEach(c=>{
+    const h=c.querySelector(':scope > h3.ds-sec'); if(!h) return;
+    const k=dsSecKey(h.textContent.replace(h.querySelector('.si')?.textContent||'','').trim()); if(!k||c.querySelector(':scope > .empty')) return;
+    const w=document.createElement('div'); w.className='ds-sechd'; w.dir='ltr'; h.replaceWith(w); w.append(h);
+    w.insertAdjacentHTML('beforeend',`<button class="btn ghost sm noprint ds-secprint" data-secp="${k}" title="PDF لهذا القسم وحده">🖨️ طباعة القسم</button>`);
+  });
+  dsApplyX();
+}
+$('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('[data-secp]'); if(b) dsExportPdf(false,null,b.dataset.secp); });
 const dsPer=R=>`${fmtDMY(R.from)} → ${fmtDMY(R.to)}`;
 const dsFileName=R=>`Donors_Blood_Components_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
 function dsExportModel(){
@@ -5495,7 +5513,7 @@ function dsPrintEn(sec){
 }
 // (2026-11-30، طلب حسن — كل الأقسام محددة والتقرير ناقص) قبل التصدير/الحفظ: انتظار اكتمال المزامنة والحساب، ثم تنبيه صريح بأي قسم محدد بلا بيانات.
 // إن أُعيد تحميل البيانات أثناء الانتظار فالفترة عادت «كامل الملف» (dsLoad) — لا يُصدَّر تقرير بفترة غير التي اختارها المستخدم
-async function dsReady(act){
+async function dsReady(act,only){
   const before=DS; let done=false;
   setTimeout(()=>{ if(!done) toast('⏳ جاري إكمال تحميل البيانات والملفات…'); },300);
   const lim=new Promise(r=>setTimeout(r,60000));
@@ -5506,12 +5524,12 @@ async function dsReady(act){
   if(!DS){ toast('ارفع الملفات أولاً'); return false; }
   if(DS!==before){ toast(`اكتمل تحميل الملفات ✓ — تأكد من الفترة ثم اضغط «${act}» مرة أخرى`); return false; }
   const have=new Set(dsExportModel().secs.map(s=>dsSecKey(s.title)));
-  const miss=DS_XSECS.filter(([k])=>(act==='حفظ التقرير'||!dsXOff.has(k))&&!have.has(k)).map(([,lb])=>lb);
+  const miss=DS_XSECS.filter(([k])=>(only?k===only:act==='حفظ التقرير'||!dsXOff.has(k))&&!have.has(k)).map(([,lb])=>lb);
   return !miss.length||confirm(`⚠️ التقرير غير كامل — أقسام بلا بيانات أو كل عناصرها مخفية:\n\n${miss.join('\n')}\n\nتأكد من الملفات المرفوعة والفترة و«Items shown in the report». المتابعة بدونها؟`);
 }
-async function dsExportPdf(plain,saved){
-  if(!saved&&!await dsReady('تصدير')) return;
-  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
+async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واحد (زر «طباعة القسم») بدل اختيار «أقسام التقرير»
+  if(!saved&&!await dsReady('تصدير',only)) return;
+  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:only?M0.secs.filter(s=>dsSecKey(s.title)===only):dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
   if(repStd) await qiCfgLoad(); M.D=qiDocFor('DBC',M.R.from,M.R.to); // (2026-12-11) معيار الاعتماد: صفحة بيانات الوثيقة والاعتماد
   if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
@@ -5739,7 +5757,7 @@ $('#dsSaveBtn').onclick=async()=>{
 [['#dsLgMoh','moh'],['#dsLgIqt','iqt']].forEach(([id,k])=>{ const c=$(id); c.checked=dsLogos[k];
   c.onchange=()=>{ dsLogos[k]=c.checked; LS.set('bb_ds_logos',dsLogos); }; });
 $('#dsXSecs').insertAdjacentHTML('beforeend',DS_XSECS.map(([k,lb])=>`<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-xs="${k}"${dsXOff.has(k)?'':' checked'}> <span dir="ltr">${lb}</span></label>`).join(''));
-$$('#dsXSecs input').forEach(c=>c.onchange=()=>{ c.checked?dsXOff.delete(c.dataset.xs):dsXOff.add(c.dataset.xs); LS.set('bb_ds_xsecs',[...dsXOff]); });
+$$('#dsXSecs input').forEach(c=>c.onchange=()=>{ c.checked?dsXOff.delete(c.dataset.xs):dsXOff.add(c.dataset.xs); LS.set('bb_ds_xsecs',[...dsXOff]); dsApplyX(); });
 $('#dsPdfBtn').onclick=()=>dsExportPdf(false);
 $('#dsPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('dsStdPick')); qiStdPickBind('dsStdPick');
 $('#dsPdfPlainBtn').onclick=()=>dsExportPdf(true);
