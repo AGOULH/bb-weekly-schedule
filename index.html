@@ -724,7 +724,22 @@ table.rk .ds-on,table.rk tr.ds-on td{background:var(--row-a);font-weight:800}
 .iss-unk{background:#FFF4F2;border:1px solid #F3C4BE;border-left:4px solid var(--bad);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .iss-unk h4{margin:0 0 6px;color:var(--bad);font-size:14px}
 .iss-unk table.rk td{background:#fff;padding:5px 8px}.iss-unk select{min-width:170px;padding:4px 8px;height:auto;font-size:12.5px}
-table.rk.iss-mx td.nm{text-align:left}table.rk.iss-mx td.tot,table.rk.iss-mx tr.tot td{font-weight:900;color:var(--navy);background:#EEF3F8}
+/* (2026-12-21) مصفوفتا Issuing Units: إطار بزوايا، رأس navy، تظليل حراري، نسبة صغيرة تحت كل رقم، وعمود Share بشريط */
+.iss-mxhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.iss-mxhd h3{margin:0}
+.iss-mxw{border:1px solid var(--line);border-radius:14px;overflow:auto;margin:10px 0 4px;box-shadow:0 2px 10px -6px rgba(27,58,107,.25);background:#fff}
+table.rk.iss-mx{font-variant-numeric:tabular-nums;font-size:13px}
+table.rk.iss-mx th{background:var(--navy);padding:11px 10px;font-size:11px;letter-spacing:.06em;white-space:nowrap;position:static}
+table.rk.iss-mx th.nm{text-align:left;padding-left:18px}table.rk.iss-mx th.tc{background:#14305A}table.rk.iss-mx th.sh{background:#14305A;min-width:150px}
+table.rk.iss-mx td{padding:9px 10px;border-bottom:1px solid #EDF1F5;line-height:1.15;border-left:1px solid rgba(255,255,255,.7)}
+table.rk.iss-mx td b{display:block;font-weight:800;color:var(--ink)}table.rk.iss-mx td small{display:block;font-size:10.5px;color:#6B7A8C;margin-top:2px}
+table.rk.iss-mx td .z{color:#C5CED8}
+table.rk.iss-mx td.nm{text-align:left;padding-left:18px;font-size:12.5px;color:var(--navy);white-space:nowrap}
+table.rk.iss-mx td.tc{background:#F1F5FA;font-size:14px}table.rk.iss-mx td.tc b{color:var(--navy);font-weight:900}
+table.rk.iss-mx td.sh{min-width:150px;font-size:12px;font-weight:700;color:var(--navy)}.iss-mx .shw,.dsp-mxt .shw{display:flex;align-items:center;gap:8px}
+.mxbar{flex:1;height:7px;border-radius:4px;background:#E6ECF2;overflow:hidden}.mxbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--amber))}
+table.rk.iss-mx tr.tot td{background:#EAF0F7;border-top:2px solid var(--navy);border-bottom:0}table.rk.iss-mx tr.tot td b{color:var(--navy);font-weight:900}
+table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
+.iss-mxn{font-size:11px;color:#6B7A8C;padding:8px 18px;border-top:1px solid #EDF1F5;background:#FAFBFD}
 /* عنوان القسم: شريط navy بارز وأيقونة داخل دائرة كهرمانية وخط ذهبي سفلي (طلب حسن 2026-10-12) */
 .card h3.ds-sec{display:flex;align-items:center;gap:12px;margin:-2px 0 16px auto;padding:9px 20px 9px 9px;width:fit-content;max-width:100%;
   background:linear-gradient(100deg,var(--navy),#2E5590);color:#fff;font-size:20px;font-weight:900;letter-spacing:.01em;border-radius:999px;
@@ -804,6 +819,19 @@ table.rk.iss-mx td.nm{text-align:left}table.rk.iss-mx td.tot,table.rk.iss-mx tr.
 .dsp-med{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font:900 10px Arial;vertical-align:middle}
 .dsp-med.m1{background:#D4A23A}.dsp-med.m2{background:#9AA3AF}.dsp-med.m3{background:#B0754A}
 .dsp-tbl td.hi{color:#B3261E;font-weight:900}
+/* طباعة مصفوفة Issuing وحدها (dsExportMx) */
+.dsp-mxks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 12px}
+.dsp-mxk{background:var(--card);border:1px solid var(--card-b);border-top:3px solid var(--s);border-radius:10px;padding:8px 12px}
+.dsp-mxk .lb{font:800 8.5px Arial;letter-spacing:.14em;text-transform:uppercase;color:#6B5A63}.dsp-mxk .vl{font:900 19px Arial;color:var(--ink);margin:2px 0}.dsp-mxk .dt{font-size:9.5px;color:#6B5A63}
+.dsp-tbl.dsp-mxt{width:100%;font-size:10.5px;font-variant-numeric:tabular-nums}
+.dsp-tbl.dsp-mxt th{background:#2F6672;padding:7px 6px;letter-spacing:.06em}.dsp-tbl.dsp-mxt th.nm{text-align:left;padding-left:10px}.dsp-tbl.dsp-mxt th.tc,.dsp-tbl.dsp-mxt th.sh{background:#24505A}
+.dsp-tbl.dsp-mxt td{padding:3px 6px;line-height:1.15}.dsp-tbl.dsp-mxt td.nm{padding-left:10px;white-space:nowrap}
+.dsp-tbl.dsp-mxt td b{display:block;font-weight:800}.dsp-tbl.dsp-mxt td small{display:block;font-size:.78em;color:#6B5A63}.dsp-tbl.dsp-mxt td .z{color:#C9B8BF}
+.dsp-tbl.dsp-mxt td.tc{background:rgba(47,102,114,.10);font-size:1.1em}.dsp-tbl.dsp-mxt td.tc b{font-weight:900;color:#24505A}
+.dsp-tbl.dsp-mxt td.sh{min-width:120px}.dsp-tbl.dsp-mxt td.sh .mxbar{height:6px;background:rgba(47,102,114,.12)}
+.dsp-tbl.dsp-mxt td.sh .mxbar i{background:#2F6672}.dsp-tbl.dsp-mxt td.sh span{min-width:38px;text-align:right;font-weight:800;color:#24505A}
+.dsp-tbl.dsp-mxt tr.tot td{background:rgba(47,102,114,.16);border-top:2px solid #2F6672;font-weight:900}
+.dsp-mxn{font-size:9px;color:#6B5A63;margin-top:8px}
 /* التذييل */
 .dsp-foot{margin-top:auto;padding-top:6px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline;font:900 9.5px Arial;letter-spacing:.16em;color:var(--acc)}
 .dsp-foot .pg{font:700 8.5px Arial;letter-spacing:.04em;color:var(--muted)}
@@ -5366,9 +5394,12 @@ function dsRender(){
     const colsC=[...cats,...(unkR?['UNK']:[])], cLb=c=>c==='UNK'?'Unclassified':ISSUE_CATS[c].lb;
     const prods=[...ISSUE_PRODS.map(x=>x[0]),...[...new Set(I.map(r=>r.p))].filter(p=>!ISSUE_PRODS.some(x=>x[0]===p))];
     const n=(a,fn)=>a.reduce((t,r)=>t+(fn(r)?1:0),0);
-    const mx=(rowsK,rowF,colsK,colF,colLb)=>`<div style="overflow:auto"><table class="rk iss-mx"><thead><tr><th>Product</th>${colsK.map(c=>`<th>${colLb(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-      ${rowsK.map(p=>{ const rr=I.filter(r=>rowF(r,p)); return `<tr><td class="nm">${dsEsc(p)}</td>${colsK.map(c=>{ const v=n(rr,r=>colF(r,c)); return `<td>${v?fmtNum(v):'<span style="color:#B8C2CE">—</span>'}</td>`; }).join('')}<td class="tot">${fmtNum(rr.length)}</td></tr>`; }).join('')}
-      <tr class="tot"><td class="nm">Total</td>${colsK.map(c=>`<td>${fmtNum(n(I,r=>colF(r,c)))}</td>`).join('')}<td>${fmtNum(tot)}</td></tr></tbody></table></div>`;
+    // (2026-12-21، طلب حسن) المصفوفة تُحفظ بياناتها في DS_MX لطباعتها وحدها (dsExportMx)، وعرضها: تظليل حراري + نسبة الصف تحت كل رقم + عمود Share
+    const mx=(key,title,rowsK,rowF,colsK,colF,colLb)=>{
+      const rows=rowsK.map(p=>{ const rr=I.filter(r=>rowF(r,p)); return {p,v:colsK.map(c=>n(rr,r=>colF(r,c))),t:rr.length}; });
+      const D=DS_MX[key]={key,title,cols:colsK.map(colLb),rows,ct:colsK.map(c=>n(I,r=>colF(r,c))),tot,sec:secLbl};
+      return dsMxHtml(D,false);
+    };
     const hosp={}; I.forEach(r=>{ const x=hosp[r.c]=hosp[r.c]||{c:r.c,cn:r.cn,n:0}; x.n++; if(!x.cn&&r.cn) x.cn=r.cn; });
     const hl=Object.values(hosp).sort((a,b)=>b.n-a.n), hmx=hl[0]?.n||1;
     const aboC={}; I.forEach(r=>aboC[r.abo]=(aboC[r.abo]||0)+1);
@@ -5388,12 +5419,12 @@ function dsRender(){
     <div class="kpis">
       ${prods.map(p=>{ const ic=(ISSUE_PRODS.find(x=>x[0]===p)||[])[1]; return icard('',p,n(I,r=>r.p===p),ic,`${pct(n(I,r=>r.p===p),tot)} of issued`); }).join('')}
     </div>
-    ${tot?`<h3 style="margin-top:6px">🏥 Product × Sector</h3>
-    ${mx(prods,(r,p)=>r.p===p,colsC,(r,c)=>catOf(r)===c,cLb)}
+    ${tot?`<div class="iss-mxhd"><h3>🏥 Product × Sector</h3><button class="btn ghost sm noprint" data-mxp="sec" title="PDF لهذا الجدول وحده">🖨️ طباعة الجدول</button></div>
+    ${mx('sec','Product × Sector',prods,(r,p)=>r.p===p,colsC,(r,c)=>catOf(r)===c,cLb)}
     <h3 style="margin-top:16px">🩸 Blood Group of Issued Units</h3>
     <div data-xabo="issued">${dsAboTiles(aboC,true)}</div>
-    <h3 style="margin-top:16px">🩸 Product × Blood Group</h3>
-    ${mx(prods,(r,p)=>r.p===p,[...DS_ABO,...(aboC['?']?['?']:[])],(r,g)=>r.abo===g,g=>g==='?'?'Unknown':g)}
+    <div class="iss-mxhd" style="margin-top:16px"><h3>🩸 Product × Blood Group</h3><button class="btn ghost sm noprint" data-mxp="abo" title="PDF لهذا الجدول وحده">🖨️ طباعة الجدول</button></div>
+    ${mx('abo','Product × Blood Group',prods,(r,p)=>r.p===p,[...DS_ABO,...(aboC['?']?['?']:[])],(r,g)=>r.abo===g,g=>g==='?'?'Unknown':g)}
     <details class="ds-det"><summary>🏥 Hospitals (${hl.length})</summary><div style="overflow:auto;max-height:460px"><table class="rk"><thead><tr><th>#</th><th>Hospital</th><th>Code</th><th>Sector</th><th>Units</th><th></th><th>Share</th></tr></thead><tbody>
       ${hl.map((x,i)=>{ const c=issueCls(x.c); return `<tr><td>${i+1}</td><td class="nm">${dsEsc(x.cn)||'—'}</td><td>${dsEsc(x.c)}</td><td>${c?ISSUE_CATS[c].lb:'<b style="color:var(--bad)">Unclassified</b>'}</td><td><b>${fmtNum(x.n)}</b></td><td><div class="bar"><i style="width:${x.n/hmx*100}%"></i></div></td><td>${pct(x.n,tot)}</td></tr>`; }).join('')}
     </tbody></table></div></details>`:'<div class="empty">No issued units in this period.</div>'}
@@ -5452,6 +5483,38 @@ function dsSecTools(){
   dsApplyX();
 }
 $('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('[data-secp]'); if(b) dsExportPdf(false,null,b.dataset.secp); });
+// ===== (2026-12-21، طلب حسن) مصفوفتا Issuing Units (Product × Sector / Product × Blood Group): عرض أنيق + طباعة كل جدول وحده =====
+let DS_MX={};
+const dsPc=(v,d)=>d?(v/d*100).toFixed(1)+'%':'—';
+function dsMxHtml(D,print){
+  const mxv=Math.max(1,...D.rows.flatMap(r=>r.v)), rgb=print?'47,102,114':'13,115,119';
+  const heat=v=>v?` style="background:rgba(${rgb},${(0.05+0.32*v/mxv).toFixed(3)})"`:'';
+  const cell=(v,d)=>v?`<b>${fmtNum(v)}</b><small>${dsPc(v,d)}</small>`:'<span class="z">—</span>';
+  const rows=[...D.rows].sort((a,b)=>b.t-a.t);
+  const tb=`<table class="${print?'dsp-tbl dsp-mxt':'rk iss-mx'}"><thead><tr><th class="nm">Product</th>${D.cols.map(c=>`<th>${dsEsc(c)}</th>`).join('')}<th class="tc">Total</th><th class="sh">Share of issued</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td class="nm">${dsEsc(r.p)}</td>${r.v.map(v=>`<td${heat(v)}>${cell(v,r.t)}</td>`).join('')}<td class="tc"><b>${fmtNum(r.t)}</b></td><td class="sh"><div class="shw"><div class="mxbar"><i style="width:${D.tot?r.t/D.tot*100:0}%"></i></div><span>${dsPc(r.t,D.tot)}</span></div></td></tr>`).join('')}
+    <tr class="tot"><td class="nm">Total</td>${D.ct.map(v=>`<td>${cell(v,D.tot)}</td>`).join('')}<td class="tc"><b>${fmtNum(D.tot)}</b></td><td class="sh"><span>100%</span></td></tr></tbody></table>`;
+  return print?tb:`<div class="iss-mxw">${tb}<div class="iss-mxn">Small figures: share of the product's row · Total row: share of all issued units · darker cell = more units</div></div>`;
+}
+async function dsExportMx(key){
+  const D=DS_MX[key]; if(!D||!D.tot){ toast('لا توجد بيانات للطباعة'); return; }
+  const R=dsRange(), M={R,site:D.sec,siteLb:'Sector'}, today=fmtDMY(new Date().toISOString().slice(0,10));
+  const ci=D.ct.indexOf(Math.max(...D.ct)), top=[...D.rows].sort((a,b)=>b.t-a.t)[0];
+  const k=(lb,vl,dt)=>`<div class="dsp-mxk"><div class="lb">${lb}</div><div class="vl">${vl}</div><div class="dt">${dt}</div></div>`;
+  const body=dsPrintHead(M)+`<div class="dsp-sec s-iss" dir="ltr"><div class="dsp-st">Issuing Units · ${dsEsc(D.title)}</div>
+    <div class="dsp-mxks">${k('Total issued units',fmtNum(D.tot),`${D.rows.filter(r=>r.t).length} products · ${D.cols.length} ${key==='sec'?'sectors':'groups'}`)}
+      ${k(key==='sec'?'Top sector':'Most issued group',dsEsc(D.cols[ci]),`${fmtNum(D.ct[ci])} units · ${dsPc(D.ct[ci],D.tot)}`)}
+      ${k('Top product',dsEsc(top.p),`${fmtNum(top.t)} units · ${dsPc(top.t,D.tot)}`)}</div>
+    ${dsMxHtml(D,true)}
+    <div class="dsp-mxn">Source: Delivered to outside · by delivery date · every delivery row counts. Small figures are the share of each product row; the total row shows the share of all issued units. Darker cells carry more units.</div></div>`;
+  $('#dsPrint').classList.remove('dsp-plain');
+  $('#dsPrint').innerHTML=`<div class="dsp-sheet dsp-mx"><div class="dsp-body">${body}</div><div class="dsp-foot" dir="ltr"><span>DONE BY : HASAN ALAGOUL</span><span class="pg">Printed ${today}</span></div></div>`;
+  await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
+  dsFitPages(); dspPrintOn('ds-printing');
+  const o=document.title; document.title=`Issuing_${D.title.replace(/ × /,'_x_').replace(/ /g,'_')}_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
+  window.print(); setTimeout(()=>document.title=o,700);
+}
+$('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('[data-mxp]'); if(b) dsExportMx(b.dataset.mxp); });
 const dsPer=R=>`${fmtDMY(R.from)} → ${fmtDMY(R.to)}`;
 const dsFileName=R=>`Donors_Blood_Components_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
 function dsExportModel(){
@@ -5487,7 +5550,7 @@ function dsPrintHead(M){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
   return `<div class="dsp-head" dir="ltr">${lg?`<div class="dsp-logo">${lg}</div>`:''}
     <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Donors and Blood Components Report</div></div>
-    <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">Collection sites: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
+    <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">${M.siteLb||'Collection sites'}: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
 }
 function dsPrintSec(s){
   const k=/^Donors|Blood Group$/.test(s.title)?'don':/^Draws/.test(s.title)?'drw':/^Received/.test(s.title)?'rec':/^Platelets/.test(s.title)?'plt':/^Issuing/.test(s.title)?'iss':'';
