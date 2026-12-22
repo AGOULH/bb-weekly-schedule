@@ -38,6 +38,9 @@ body{font-family:'Cairo',Arial,sans-serif;background:var(--bg);color:var(--ink);
 button{font-family:inherit;cursor:pointer}
 input,select{font-family:inherit}
 [hidden]{display:none!important}
+#ask{margin:auto;border:0;border-radius:14px;padding:20px;width:min(360px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:inherit;color:var(--ink)}
+#ask::backdrop{background:rgba(27,58,107,.45)}
+#ask form{display:grid;gap:14px}#ask label{font-weight:700;white-space:pre-line}#ask .inp{width:100%;font-size:18px}#ask .row{display:flex;gap:10px}
 #gate{position:fixed;inset:0;z-index:90;background:var(--navy);display:grid;place-items:center;padding:20px}
 #gate .card{width:min(360px,100%);margin:0;display:grid;gap:12px}
 #gate h2{font-size:19px;color:var(--navy)}
@@ -1479,6 +1482,11 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
     <button class="btn" type="submit">دخول</button>
   </div>
 </form>
+<dialog id="ask" aria-labelledby="askLb"><form method="dialog">
+  <label id="askLb" for="askIn"></label>
+  <input class="inp" id="askIn" dir="auto" autocomplete="off">
+  <div class="row"><button class="btn" value="ok">حفظ</button><button class="btn ghost" type="button" id="askNo">إلغاء</button></div>
+</form></dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script type="module">
@@ -2578,12 +2586,19 @@ $$('[data-range]').forEach(b=>b.onclick=()=>{
   renderStats();
 });
 $('#printStatsBtn').onclick=()=>{const o=document.title;document.title=`Productivity_Report_${$('#sFrom').value}_to_${$('#sTo').value}`;window.print();setTimeout(()=>document.title=o,700)};
+// بديل prompt() (2026-12-22): نافذة المتصفح تجمّد الصفحة وقد لا تظهر فيبدو الموقع معلقاً. يعيد النص، أو null عند الإلغاء
+function askText(msg,val='',num){
+  const d=$('#ask'), i=$('#askIn'); if(d.open) return Promise.resolve(null);
+  $('#askLb').textContent=msg; i.value=val; i.inputMode=num?'numeric':'text'; d.returnValue=''; d.showModal(); i.select();
+  $('#askNo').onclick=()=>d.close('');
+  return new Promise(res=>d.addEventListener('close',()=>res(d.returnValue==='ok'?i.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)):null),{once:true}));
+}
 $('#targetBtn').onclick=async()=>{
   const mon={}, cur=todayISO().slice(0,7); Object.values(WEEKS).forEach(w=>{ const m=w.dateFrom.slice(0,7); if(m<cur&&weekHasData(w)) mon[m]=(mon[m]||0)+(+w.totals.donors||0); });
   const l3=Object.keys(mon).sort().slice(-3), avg=l3.length?Math.round(l3.reduce((a,m)=>a+mon[m],0)/l3.length):0;
-  const n=prompt(`الهدف الشهري لعدد المتبرعين:${avg?`\n(متوسط آخر ${l3.length} أشهر مكتملة: ${avg})`:''}`,TARGET.monthly||avg||''); if(n===null)return;
-  const v=+n; if(!v||v<0){toast('رقم غير صالح');return}
-  TARGET={monthly:v}; await cloudSet('settings','target',TARGET); toast('تم حفظ الهدف الشهري ✓'); renderStats();
+  const n=await askText(`الهدف الشهري لعدد المتبرعين:${avg?`\n(متوسط آخر ${l3.length} أشهر مكتملة: ${avg})`:''}`,TARGET.monthly||avg||'',true); if(n===null)return;
+  const v=Math.round(+n.replace(/[,٬\s]/g,'')); if(!v||v<0){toast('رقم غير صالح');return}
+  toast('⏳ جارٍ الحفظ…'); await cloudSet('settings','target',{monthly:v}); TARGET={monthly:v}; toast('تم حفظ الهدف الشهري ✓'); renderStats();
 };
 $('#csvBtn').onclick=()=>{
   if(!lastStatsList.length){toast('اضغط «تحليل» أولاً لتوليد البيانات');return}
@@ -3016,7 +3031,7 @@ function renderStaff(){
   });
   $$('[data-ed]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.ed, cur=STAFF[id].name;
-    const n=prompt('الاسم الجديد للموظف:',cur); if(n===null)return;
+    const n=await askText('الاسم الجديد للموظف:',cur); if(n===null)return;
     const nn=n.trim().toUpperCase(); if(!nn||nn===cur)return;
     if(Object.entries(STAFF).some(([k,v])=>k!==id&&v.name===nn)){toast('الاسم موجود مسبقاً');return}
     STAFF[id].name=nn; await cloudSet('staff',id,STAFF[id]);
@@ -3027,7 +3042,7 @@ function renderStaff(){
   });
   $$('[data-eid]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.eid, cur=STAFF[id].staffId||'';
-    const n=prompt('الرقم الوظيفي:',cur); if(n===null)return;
+    const n=await askText('الرقم الوظيفي:',cur,true); if(n===null)return;
     STAFF[id].staffId=n.trim(); await cloudSet('staff',id,STAFF[id]);
     renderStaff(); toast('تم تحديث الرقم الوظيفي ✓');
   });
@@ -3078,7 +3093,7 @@ function renderApx(){
 $('#apxPick').onchange=e=>{curApx=e.target.value;renderApx()};
 $('#apxNewMonth').onclick=async()=>{
   const now=new Date(), suggested=`Month ${MON[now.getMonth()]} ${now.getFullYear()}`;
-  const title=prompt('عنوان الجدول الشهري الجديد:',suggested); if(title===null)return;
+  const title=await askText('عنوان الجدول الشهري الجديد:',suggested); if(title===null)return;
   const clean=title.trim(); if(!clean){toast('العنوان مطلوب');return}
   const key=clean.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'')+'_'+(Date.now()%100000);
   APX[key]={month:clean,rows:[]}; curApx=key;
