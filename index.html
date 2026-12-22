@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Weekly Schedule — Central Blood Bank Dammam</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Archivo+Black&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1B3A6B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B3A6B'/%3E%3Cpath d='M16 5c4 6 7 9.500 7 14a7 7 0 0 1-14 0c0-4.500 3-8 7-14z' fill='%23F0A500'/%3E%3C/svg%3E">
+<!-- defer: لا تحجب رسم الصفحة وتُنفَّذ قبل السكربت الرئيسي (module)؛ html2canvas/jsPDF/pptxgenjs تُحمَّل عند الحاجة (needLibs) -->
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{
   /* الهوية البصرية — إلزامية، مستخرجة من ملف الإكسل الأصلي (لا تُغيّر) */
@@ -36,6 +37,12 @@
 body{font-family:'Cairo',Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:rgba(27,58,107,.15)}
 button{font-family:inherit;cursor:pointer}
 input,select{font-family:inherit}
+[hidden]{display:none!important}
+#gate{position:fixed;inset:0;z-index:90;background:var(--navy);display:grid;place-items:center;padding:20px}
+#gate .card{width:min(360px,100%);margin:0;display:grid;gap:12px}
+#gate h2{font-size:19px;color:var(--navy)}
+#gate .inp{width:100%;font-size:18px}
+#updBtn{width:100%;margin-bottom:8px}#updLast:not(:empty){margin-bottom:4px}
 :focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:2px}
 #sidebar :focus-visible{outline-color:var(--amber)}
 .skip-link{position:absolute;inset-inline-start:-999px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:0 0 8px 0;font-weight:700;font-size:13px;z-index:999}
@@ -104,7 +111,7 @@ table.sh{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-s
 table.sh th{background:var(--navy);color:#fff;font-weight:700;padding:8px 6px;font-size:11px;border:1px solid #16305a;text-align:center}
 table.sh td{border:1px solid var(--line);padding:5px 6px;text-align:center;font-weight:700;color:var(--ink)}
 table.sh td.num{background:var(--numcol);color:var(--navy);width:34px}
-table.sh td.task{text-align:right;min-width:210px}
+table.sh td.task{direction:ltr;text-align:right;min-width:210px}
 table.sh tr:nth-child(odd) td:not(.num){background:var(--row-a)}
 table.sh tr:nth-child(even) td:not(.num){background:var(--row-b)}
 table.sh tbody tr{transition:background-color 150ms ease-out}
@@ -177,6 +184,22 @@ table.rk tr:hover td{background:var(--row-a)}
   table.sh{font-size:10.5px}
   .inp,table.res input[type=number]{font-size:16px}
 }
+/* (2026-12-22) الجوال: الاسم في سطر واحد يختفي مع التمرير ويبقى شريط الصفحات ثابتاً أعلى الشاشة؛ خانات بحجم مناسب للمس (16px يمنع تكبير iOS) */
+@media screen and (max-width:820px){
+  #sidebar{position:sticky;top:-44px;z-index:30;--mnav:56px}
+  #sidebar .brand{height:44px;padding:0 14px;display:flex;align-items:center}
+  #sidebar .brand h1{font-size:13px}#sidebar .brand h1 br,#sidebar .brand span{display:none}
+  #sidebar nav{flex:none;height:56px;padding:0 6px;align-items:center;scrollbar-width:none}#sidebar nav::-webkit-scrollbar{display:none}
+  .navbtn{width:auto;flex:none;min-height:44px}
+  #sidebar .foot{position:absolute;top:0;inset-inline-end:0;height:44px;display:flex;align-items:center;gap:10px;border:0;padding:0 14px}
+  #updBtn{width:auto;margin:0;padding:4px 10px;min-height:34px}#updLast{display:none}
+  .pghead .btn,.card .btn:not(.sm){min-height:44px}
+  table.sh select{min-height:40px;min-width:104px;font-size:16px;border-color:var(--line)}
+  #pg-compare .cp-nav{top:56px}
+  #pg-compare .cp-sec{scroll-margin-top:calc(var(--cp-navh,64px) + 68px)}
+  #pg-compare .cp-sec table.cp-tbl th{top:calc(var(--cp-navh,64px) + 56px)}
+}
+h2[tabindex='-1']:focus{outline:none}
 /* ===== Reports (Donations Analysis) — standalone report theme, independent of the site identity above ===== */
 .rpt{--rd:#122036;--rd-line:rgba(255,255,255,.16);--rd-line2:rgba(255,255,255,.32);--rl:#F2F1EE;--rline:#DBD8D2;
   --rink:#15181C;--rmuted:#6E7580;--rblue:#48688F;--rblue2:#8AA6C4;--rgray:#9CA1A6;
@@ -901,17 +924,22 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
     <button class="navbtn" data-pg="archive"><span class="ic" aria-hidden="true">🗂️</span> الأرشيف</button>
   </nav>
   <div class="foot">
-    <div id="cloudState">☁️ ...</div>
+    <button class="btn amber sm" id="updBtn" title="على الماك: ينزّل التقارير الستة من نظام بنك الدم ويرفعها ويعتمد النتائج (بدل أمر bb-update). على بقية الأجهزة: يجلب آخر البيانات من السحابة">🔄 تحديث البيانات</button>
+    <div id="updLast"></div>
+    <div id="cloudState">⏳ جارٍ التحميل…</div>
   </div>
 </aside>
 
 <main id="main">
+<div id="updBar" class="upwarn noprint" role="status" hidden></div>
+<div id="offBar" class="upwarn bad noprint" role="alert" hidden>⚠️ لا اتصال بالسحابة — المعروض آخر نسخة محفوظة على هذا الجهاز، والحفظ متوقف. <button class="btn sm" onclick="location.reload()">🔄 إعادة المحاولة</button></div>
 
 <!-- ============ UPLOAD (مركز رفع ملفات النظام — مكان واحد لكل الصفحات) ============ -->
 <section class="page" id="pg-upload">
   <div class="pghead noprint">
     <div><h2 tabindex="-1">رفع الملفات</h2><p>مكان واحد لكل ملفات النظام: ارفعها هنا مرة واحدة (عدة ملفات معاً) فيتعرّف الموقع على نوع كل ملف تلقائياً، وتحسب كل صفحة منها مباشرة دون رفع جديد</p></div>
-    <button class="btn ghost sm" id="upClearAll">🗑️ مسح كل الملفات</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn teal sm" id="backupBtn" title="ملف واحد فيه الجداول والنتائج والموظفون والإجازات ودمي والصفائح والتقارير والإعدادات">💾 نسخة احتياطية</button>
+    <button class="btn ghost sm" id="upClearAll">🗑️ مسح كل الملفات</button></div>
   </div>
   <label class="up-drop" id="upDrop" for="upInput">
     <input type="file" id="upInput" multiple accept=".xls,.xlsx,.csv,.html,.htm,.pdf" hidden>
@@ -1442,6 +1470,15 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
 </section>
 
 </main>
+<form id="gate" hidden>
+  <div class="card">
+    <h2>🔒 رمز دخول الفريق</h2>
+    <p class="hint">يُطلب مرة واحدة على كل جهاز.</p>
+    <div class="field"><label for="gateCode">الرمز</label><input class="inp" id="gateCode" type="password" autocomplete="current-password" dir="ltr" required></div>
+    <div class="hint" id="gateErr" role="alert" style="color:var(--bad);font-weight:700"></div>
+    <button class="btn" type="submit">دخول</button>
+  </div>
+</form>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script type="module">
@@ -1459,20 +1496,37 @@ const FIREBASE_CONFIG = {
 };
 
 /* ---------- الطبقة السحابية (تعمل محلياً إذا لم تُضبط الإعدادات) ---------- */
-let db=null, CLOUD=false;
+let db=null, CLOUD=false, LOCAL_ONLY=false, BOOTED=false; // BOOTED: انتهى التحميل — قبله لا تُعرض أخطاء حفظ الترحيلات
 async function initCloud(){
   if(FIREBASE_CONFIG.projectId.startsWith("PASTE")){
-    document.getElementById('cloudState').textContent='💾 محلي (بدون سحابة)'; return;
+    document.getElementById('cloudState').textContent='💾 محلي (بدون سحابة)'; LOCAL_ONLY=true; return;
   }
   try{
     const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
     const fs=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     const {getAuth,signInAnonymously}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
     const app=initializeApp(FIREBASE_CONFIG);
-    await signInAnonymously(getAuth(app));
-    db={fs,d:fs.getFirestore(app)}; CLOUD=true;
+    const {user}=await signInAnonymously(getAuth(app));
+    db={fs,d:fs.getFirestore(app)}; await gatePass(user.uid); CLOUD=true;
     document.getElementById('cloudState').textContent='☁️ متصل بالسحابة';
-  }catch(e){ console.warn(e); document.getElementById('cloudState').textContent='⚠️ تعذّر الاتصال — وضع محلي'; }
+  }catch(e){ console.warn(e); document.getElementById('cloudState').textContent='⚠️ بلا اتصال — عرض فقط'; document.getElementById('offBar').hidden=false; }
+}
+// 🔒 رمز دخول الفريق (2026-12-22، طلب حسن): التحقق في قواعد Firestore لا هنا — access/{uid}.code يجب أن يساوي secret/team.code.
+// تظهر الشاشة فقط إن رفضت القواعد القراءة (permission-denied)؛ تغيير الرمز في secret/team يطلبه من جديد على كل الأجهزة
+async function gatePass(uid){
+  const {fs,d}=db, el=document.getElementById('gate'), inp=document.getElementById('gateCode'), err=document.getElementById('gateErr');
+  const locked=()=>fs.getDoc(fs.doc(d,'settings','target')).then(()=>false,e=>e.code==='permission-denied');
+  if(!await locked()) return;
+  el.hidden=false; inp.focus();
+  for(;;){
+    await new Promise(res=>el.onsubmit=e=>{ e.preventDefault(); res(); });
+    err.textContent='⏳ جارٍ التحقق…';
+    const code=inp.value.trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    try{ await fs.setDoc(fs.doc(d,'access',uid),{code}); if(!await locked()) break; err.textContent='الرمز غير صحيح'; }
+    catch(e){ err.textContent=e.code==='permission-denied'?'الرمز غير صحيح':'تعذّر التحقق — تحقق من الاتصال'; }
+    inp.select();
+  }
+  el.hidden=true; inp.value='';
 }
 const LS={
   get(k,f){ try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f} },
@@ -1480,23 +1534,54 @@ const LS={
 };
 async function cloudSet(col,id,data){
   if(col==='weeks'){ fillRatings(data); donorSplit(data); drDedupe(data); }
-  if(CLOUD){ await db.fs.setDoc(db.fs.doc(db.d,col,id),data); }
+  await cloudWrite(()=>db.fs.setDoc(db.fs.doc(db.d,col,id),data));
+  if(!CLOUD&&!LOCAL_ONLY) return;
+  if(col==='weeks'){ WK_BASE[id]=stable(data); DIRTY.delete(id); showDirty(); }
   const all=LS.get('bb_'+col,{}); all[id]=data; LS.set('bb_'+col,all);
 }
+// (2026-12-22) كل كتابة تمر من هنا: بلا اتصال = خطأ صريح بدل «تم الحفظ» على هذا الجهاز فقط (كانت تضيع عند التحديث)
+async function cloudWrite(fn){
+  if(LOCAL_ONLY||(!CLOUD&&!BOOTED)) return;
+  if(!CLOUD){ toast('⛔ لم يُحفظ — لا اتصال بالسحابة. حدّث الصفحة بعد عودة الإنترنت'); throw new Error('لا اتصال بالسحابة'); }
+  const slow=setTimeout(()=>toast('⏳ الاتصال ضعيف — لم يتأكد الحفظ بعد، لا تغلق الصفحة'),8000);
+  try{ await fn(); }catch(e){ toast('⛔ تعذّر الحفظ في السحابة: '+(e.code||e.message)); throw e; }finally{ clearTimeout(slow); }
+}
+const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v); // ترتيب المفاتيح لا يهم (Firestore يعيدها مرتبة)
+// نسخة كل أسبوع كما قُرئت من السحابة (كشف تعديل من جهاز آخر) + الأسابيع المعدّلة على الشاشة ولم تُحفظ
+const WK_BASE={}, DIRTY=new Set();
+const markDirty=k=>{ DIRTY.add(k); showDirty(); };
+const showDirty=()=>document.querySelectorAll('.wkdirty').forEach(e=>e.hidden=!DIRTY.has(curWeek));
+async function weekFresh(k){ // قبل الحفظ اليدوي: هل غيّر جهاز آخر هذا الأسبوع منذ فتح الصفحة؟
+  if(!CLOUD) return true;
+  const c=await cloudGet('weeks',k).catch(()=>null);
+  return !c||!WK_BASE[k]||stable(c)===WK_BASE[k]||confirm(`⚠️ أسبوع ${WEEKS[k].label} عُدّل من جهاز آخر بعد أن فتحت هذه الصفحة.\n\n«موافق» = استبدال تعديله بما على شاشتك.\n«إلغاء» = عدم الحفظ (حدّث الصفحة لرؤية النسخة الأحدث).`);
+}
+async function weeksRefresh(ks){ // قبل الاعتماد/الاستيراد الجماعي: يأخذ آخر نسخة سحابية للأسابيع غير المعدّلة على الشاشة
+  if(CLOUD) await Promise.all(ks.filter(k=>WEEKS[k]&&!DIRTY.has(k)).map(async k=>{ const c=await cloudGet('weeks',k).catch(()=>null); if(c&&stable(c)!==WK_BASE[k]){ WEEKS[k]=c; WK_BASE[k]=stable(c); } }));
+}
+// الكتابة في Firestore متاحة لكل من معه الرابط، فلا يُعرض منها HTML: رموز الوسوم وعلامة التنصيص تُستبدل بشبيهاتها عند القراءة.
+// تقارير Donors المحفوظة تحوي SVG وHTML من الموقع نفسه — يُحذف منها ما فيه سكربت فقط
+const TXT_MAP={'<':'‹','>':'›','"':'”'}, BAD_HTML=/<\s*\/?\s*(script|iframe|object|embed|foreignobject|link|meta|style|img|image|video|audio|form|input|base|animate|set)\b|[\s"'\/]on\w+\s*=|javascript:/i;
+function cleanDoc(x,html){
+  if(typeof x==='string') return html?(BAD_HTML.test(x)?'':x):x.replace(/[<>"]/g,c=>TXT_MAP[c]);
+  if(Array.isArray(x)) return x.map(v=>cleanDoc(v,html));
+  if(x&&Object.getPrototypeOf(x)===Object.prototype) return Object.fromEntries(Object.entries(x).map(([k,v])=>[cleanDoc(k),cleanDoc(v,html)]));
+  return x;
+}
 async function cloudGet(col,id){
-  if(CLOUD){ const snap=await db.fs.getDoc(db.fs.doc(db.d,col,id)); return snap.exists()?snap.data():null; }
+  if(CLOUD){ const snap=await db.fs.getDoc(db.fs.doc(db.d,col,id)); return snap.exists()?cleanDoc(snap.data(),col==='dsReports'):null; }
   return LS.get('bb_'+col,{})[id]||null;
 }
 async function cloudAll(col){
   if(CLOUD){
     const s=await db.fs.getDocs(db.fs.collection(db.d,col)); const o={};
     if(s.metadata?.fromCache) throw new Error('لا اتصال بالسحابة: '+col); // انقطاع = نتيجة فارغة بلا خطأ؛ لا تُعتمد كأن البيانات محذوفة (2026-11-30)
-    s.forEach(x=>o[x.id]=x.data()); LS.set('bb_'+col,o); return o;
+    s.forEach(x=>o[cleanDoc(x.id)]=cleanDoc(x.data(),col==='dsReports')); if(col==='weeks') Object.entries(o).forEach(([k,w])=>WK_BASE[k]=stable(w)); LS.set('bb_'+col,o); return o;
   }
   return LS.get('bb_'+col,{});
 }
 async function cloudDel(col,id){
-  if(CLOUD){ await db.fs.deleteDoc(db.fs.doc(db.d,col,id)); }
+  await cloudWrite(()=>db.fs.deleteDoc(db.fs.doc(db.d,col,id)));
   const all=LS.get('bb_'+col,{}); delete all[id]; LS.set('bb_'+col,all);
 }
 
@@ -1536,7 +1621,7 @@ function donorSplit(w){
   Object.entries(DONOR_SPLIT).forEach(([t,f])=>{
     const a=(w.assignments?.[t]||[]).filter(Boolean), N=+w.totals?.[f]||0; if(!a.length||!N) return;
     const base=Math.floor(N/a.length), rem=N%a.length, o={}; a.forEach((id,i)=>o[id]=base+(i<rem?1:0));
-    if(JSON.stringify(o)!==JSON.stringify(w.results[t]||{})){ w.results[t]=o; ch=true; }
+    if(stable(o)!==stable(w.results[t]||{})){ w.results[t]=o; ch=true; }
   });
   return ch;
 }
@@ -1551,7 +1636,7 @@ const HEAVY=['t7','t8','t3'];                 // مهام ثقيلة لمراق�
 const SEED=['FAHED','AQEELHA','DOHA','AFNAN','ALASEED','IBRIH','MARDEEF','SULTAN','ABDJALIL','REDA','MATWHA','AWTIF','HAMED'];
 const RECEPTION_NAMES=['AWTIF','REDA','ABDJALIL']; // موظفو استقبال — ليسوا ضمن الفريق الفني، للترتيب المنفصل في الإحصائيات
 const RECEPTION_TASKS=['t1','t2','t10']; // مهام يظهر فيها موظفو الاستقبال فقط في قائمة الاختيار؛ باقي المهام تعرض الفنيين فقط
-const STAFF_JOB_IDS={FAHED:'2649451',SULTAN:'3506824',DOHA:'3821573',MARDEEF:'3821733',IBRIH:'3838919',AFNAN:'3845448',AQEELHA:'3519889',ALASEED:'3843859'}; // من ملف الإكسل — يُستكمل لاحقاً لبقية الموظفين
+const STAFF_JOB_IDS={FAHED:'2649451',SULTAN:'3506824',DOHA:'3821573',MARDEEF:'3821733',IBRIH:'3838919',AFNAN:'3845448',AQEELHA:'3519889',ALASEED:'3843859',AWTIF:'51643325',ABDJALIL:'7211721'}; // من ملف الإكسل — يُستكمل لاحقاً لبقية الموظفين
 // نظام الإجازات مدمج بالكامل الآن (مجموعتا Firestore: leaves/prelim) — لا نظام خارجي منفصل بعد اليوم.
 // ARABIC_ALIAS للعرض الاحتياطي ومطابقة أسماء ملفات إكسل HR فقط (نفس فلسفة REPORT_STAFF_NAMES) — المعرّف الفعلي المخزَّن دائماً هو staffId، لا الاسم.
 const ARABIC_ALIAS={FAHED:'فهد',AQEELHA:'عقيلة',DOHA:'ضحى',AFNAN:'افنان',ALASEED:'السعيد',IBRIH:'ابريه',MARDEEF:'مراضيف',SULTAN:'سلطان',ABDJALIL:'عبدالجليل',REDA:'رضا',MATWHA:'المطوع',AWTIF:'عواطف',HAMED:'حمد',ALANOUD:'العنود'};
@@ -1592,7 +1677,13 @@ let REPORT_STAFF={}, REPORTS={}, curReportAgg=null, reportCharts={};
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
+let toastT=null; // مؤقت واحد (رسالة ثانية لا تختفي بمؤقت الأولى)، والمدة حسب طول الرسالة
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.min(8000,Math.max(2200,m.length*65)))};
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}; // تاريخ اليوم المحلي — toISOString يعطي أمس بين 12 و3 صباحاً بتوقيت الرياض
+const wkOpt=w=>`${w.label} · ${w.dateTo.slice(0,4)}`; // في القوائم فقط: «3 January To 9 January» يتكرر كل سنة
+const weekHasData=w=>+w.totals?.donors>0||+w.totals?.rhNegative>0||TASKS.some(t=>t.type==='count'&&Object.values(w.results?.[t.id]||{}).some(v=>+v>0)); // أسبوع بلا نتائج بعد لا يدخل المتوسطات
+const LIBS={html2canvas:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',jspdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',PptxGenJS:'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'}, libP={};
+const needLibs=(...ks)=>Promise.all(ks.map(k=>window[k]||(libP[k]=libP[k]||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=LIBS[k]; s.onload=ok; s.onerror=()=>{ delete libP[k]; s.remove(); toast('⚠️ تعذّر تحميل مكتبة التصدير — تحقق من الاتصال'); no(new Error('lib '+k)); }; document.head.appendChild(s); }))));
 const fmtLbl=(a,b)=>{const x=new Date(a),y=new Date(b);return `${x.getDate()} ${MON[x.getMonth()]} To ${y.getDate()} ${MON[y.getMonth()]}`};
 const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const activeStaff=()=>Object.entries(STAFF).filter(([,v])=>v.active).map(([k,v])=>({id:k,...v})).sort((a,b)=>a.order-b.order);
@@ -1605,7 +1696,8 @@ let CFG_OK=false, cfgDone; const CFG=new Promise(res=>cfgDone=res);
 async function boot(){
   try{ await bootRun(); }
   catch(e){ console.error('boot',e); if(!CFG_OK){ $('#cloudState').textContent='⚠️ تعذّر تحميل البيانات — حدّث الصفحة'; toast('⚠️ تعذّر تحميل بيانات الموقع من السحابة — تحقق من الاتصال وحدّث الصفحة'); } }
-  finally{ cfgDone(); }
+  finally{ cfgDone(); BOOTED=true; if(CLOUD&&CFG_OK) document.body.dataset.ready='1'; } // data-ready: ينتظرها bb-update قبل تشغيل VPN
+  (window.requestIdleCallback||(f=>setTimeout(f,3000)))(()=>needLibs('html2canvas','jspdf').catch(()=>{})); // مشاركة واتساب تحتاجهما جاهزتين
 }
 async function bootRun(){
   await initCloud();
@@ -1615,9 +1707,11 @@ async function bootRun(){
   let SETTINGS;
   [STAFF,WEEKS,APX,DAMMI,REPORT_STAFF,REPORTS,DS_SAVED,SETTINGS,LEAVES,PRELIM]=await Promise.all(
     ['staff','weeks','apheresis','dammi','reportStaff','reports','dsReports','settings','leaves','prelim'].map(load));
+  if(!CLOUD&&!LOCAL_ONLY&&!Object.keys(STAFF).length) throw new Error('لا اتصال ولا نسخة محلية'); // لا تُعرض بيانات بذور وهمية
   const newNames=Object.keys(REPORT_STAFF_NAMES).filter(id=>!REPORT_STAFF[id]);
   newNames.forEach(id=>REPORT_STAFF[id]={name:REPORT_STAFF_NAMES[id]});
   TARGET=SETTINGS.target||{monthly:0};
+  updShowLast(SETTINGS.lastUpdate);
   LV_PRELIM_SETTINGS=SETTINGS.leavePrelim||{lastReq:'',reminderDays:90};
   ISSUE_USER=SETTINGS.issueClients?.map||{};
   CFG_OK=true; dsRenderSaved();
@@ -1657,6 +1751,7 @@ async function bootRun(){
   }
   curWeek=Object.keys(WEEKS).sort().pop();
   renderAll();
+  const h=location.hash.slice(1); if(h&&h!==$('.navbtn.active')?.dataset.pg) $(`.navbtn[data-pg="${CSS.escape(h)}"]`)?.click(); // تحديث الصفحة يبقى في نفس القسم
 }
 const idOf=n=>Object.entries(STAFF).find(([,v])=>v.name===n)?.[0];
 
@@ -1687,9 +1782,15 @@ function renderAll(){ fillWeekPicks(); renderSheet(); renderResults(); renderSta
 
 /* ---------- التنقل ---------- */
 $$('.navbtn').forEach(b=>b.onclick=()=>{
-  $$('.navbtn').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  $$('.navbtn').forEach(x=>{ x.classList.remove('active'); x.removeAttribute('aria-current'); }); b.classList.add('active'); b.setAttribute('aria-current','page');
+  history.replaceState(null,'','#'+b.dataset.pg);
   $$('.page').forEach(p=>p.classList.remove('on')); $('#pg-'+b.dataset.pg).classList.add('on');
-  $('#pg-'+b.dataset.pg+' h2')?.focus();
+  $('#pg-'+b.dataset.pg+' h2')?.focus({preventScroll:true}); window.scrollTo(0,0);
+  b.scrollIntoView({block:'nearest',inline:'center'}); // شريط الصفحات على الجوال
+  // كل صفحة تُرسم بآخر حالة (كانت «النتائج» تبقى على أسبوع قديم بعد تغييره من «الجدول» فيُحفظ رقمه على أسبوع آخر)
+  if(b.dataset.pg==='schedule'&&WEEKS[curWeek]){ fillWeekPicks(); renderSheet(); renderAlerts(); }
+  if(b.dataset.pg==='results'&&WEEKS[curWeek]){ fillWeekPicks(); renderResults(); }
+  if(b.dataset.pg==='stats'&&!$('#statsOut').innerHTML&&Object.keys(WEEKS).length) $('[data-range="12"]').click();
   if(b.dataset.pg==='dammi') renderDammi(); // يلتقط أي موظفين/إجازات/جداول أسبوعية جديدة
   upAutoRun(b.dataset.pg); // الصفحات التي تقرأ ملفات «📥 رفع الملفات» تُحسب تلقائياً عند فتحها إن تغيّرت الملفات
 });
@@ -1698,11 +1799,13 @@ $$('.navbtn').forEach(b=>b.onclick=()=>{
 function fillWeekPicks(){
   const ks=Object.keys(WEEKS).sort().reverse();
   ['#weekPick','#resWeekPick'].forEach(sel=>{
-    $(sel).innerHTML=ks.map(k=>`<option value="${k}" ${k===curWeek?'selected':''}>${WEEKS[k].label}</option>`).join('');
+    $(sel).innerHTML=ks.map(k=>`<option value="${k}" ${k===curWeek?'selected':''}>${wkOpt(WEEKS[k])}</option>`).join('');
   });
 }
-$('#weekPick').onchange=e=>{curWeek=e.target.value;renderSheet();renderAlerts()};
-$('#resWeekPick').onchange=e=>{curWeek=e.target.value;renderResults();renderSheet()};
+const openWeek=k=>{ curWeek=k; fillWeekPicks(); renderSheet(); renderResults(); renderAlerts(); }; // الأسبوع الحالي واحد لكل الصفحات
+$('#weekPick').onchange=e=>openWeek(e.target.value);
+$('#resWeekPick').onchange=e=>openWeek(e.target.value);
+window.addEventListener('beforeunload',e=>{ if(DIRTY.size||dmPending.size){ dmFlush(); e.preventDefault(); e.returnValue=''; } });
 $('#wFrom').onchange=e=>{ if(!e.target.value)return; $('#wTo').value=addDays(e.target.value,6); };
 
 function renderWkBand(elId){
@@ -1710,7 +1813,7 @@ function renderWkBand(elId){
   const w=WEEKS[curWeek];
   if(!w){ el.innerHTML=''; return; }
   const statusLbl={draft:'مسودة',published:'معتمد',closed:'مكتمل'}[w.status]||w.status;
-  el.innerHTML=`<div><div class="lb">📅 الأسبوع المعروض والمُحرَّر الآن</div><div class="dt">${w.label}</div></div><span class="pill wkband-pill">${statusLbl}</span>`;
+  el.innerHTML=`<div><div class="lb">📅 الأسبوع المعروض والمُحرَّر الآن</div><div class="dt">${w.label}</div></div><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="pill dr wkdirty" ${DIRTY.has(curWeek)?'':'hidden'}>● تعديلات لم تُحفظ</span><span class="pill wkband-pill">${statusLbl}</span></span>`;
 }
 function renderSheet(){
   const w=WEEKS[curWeek]; if(!w)return;
@@ -1772,7 +1875,7 @@ function renderLeaveInfo(w){
     +(onDm.length?'🏥 مناوبون في مركز دمي ضمن هذا الأسبوع (مستبعدون تلقائياً من قوائم التكليف): '
     +onDm.map(x=>`<b>${x.s.name}</b> <span dir="ltr">(${x.d.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')})</span>`).join('، '):'');
 }
-$('#refreshLeaveBtn').onclick=async()=>{ await loadLeaves(); renderSheet(); toast('🏖️ تم تحديث بيانات الإجازات'); };
+$('#refreshLeaveBtn').onclick=async()=>{ try{ await loadLeaves(); }catch(e){ toast('⚠️ '+e.message); return; } renderSheet(); toast('🏖️ تم تحديث بيانات الإجازات'); };
 // (طلب حسن 2026-10-10) DR وDR Cover لا يجتمعان لنفس الموظف في نفس الأسبوع — المكلَّف بإحداهما لا يظهر خياراً في الأخرى
 const EXCL_PAIR={t4:'t5',t5:'t4'};
 function taskOpts(tid,a,j){
@@ -1788,20 +1891,21 @@ function taskOpts(tid,a,j){
   const avail=s=>(!used.has(s.id)||s.id===id)&&(s.id===id||(!fullLeave(s)&&!onDammi(s)));
   const optLabel=s=>onLeave(s)?`${s.name} ${leaveTag(span(s))}`:s.id===id&&onDammi(s)?`${s.name} 🏥 دمي`:s.name;
   const optHtml=list=>list.map(s=>`<option value="${s.id}" ${s.id===id?'selected':''}>${optLabel(s)}</option>`).join('');
-  const primary=activeStaff().filter(s=>s.role===wantRole&&avail(s));
-  const rest=activeStaff().filter(s=>s.role!==wantRole&&avail(s));
+  const pool=activeStaff(); if(id&&STAFF[id]&&!STAFF[id].active) pool.push({id,...STAFF[id]}); // المعطّل يبقى ظاهراً في الجداول التي كُلّف بها
+  const primary=pool.filter(s=>s.role===wantRole&&avail(s));
+  const rest=pool.filter(s=>s.role!==wantRole&&avail(s));
   const lbl=r=>r==='reception'?'الاستقبال':'الفنيون';
   return `<option value="">—</option><optgroup label="${lbl(wantRole)}">${optHtml(primary)}</optgroup>`
     +(rest.length?`<optgroup label="${lbl(wantRole==='reception'?'technical':'reception')} (تغطية)">${optHtml(rest)}</optgroup>`:'');
 }
 function rowCells(t){
   const a=WEEKS[curWeek].assignments[t.id]||[];
-  return [0,1,2,3,4,5].map(j=>`<td><select data-j="${j}">${taskOpts(t.id,a,j)}</select></td>`).join('');
+  return [0,1,2,3,4,5].map(j=>`<td><select data-j="${j}" aria-label="${t.name} — STAFF ${j+1}">${taskOpts(t.id,a,j)}</select></td>`).join('');
 }
 function bindRow(tr,t){
   tr.querySelectorAll('select').forEach(s=>s.onchange=()=>{
     const j=+s.dataset.j, arr=WEEKS[curWeek].assignments[t.id]||[];
-    arr[j]=s.value; WEEKS[curWeek].assignments[t.id]=arr.filter(Boolean);
+    arr[j]=s.value; WEEKS[curWeek].assignments[t.id]=arr.filter(Boolean); markDirty(curWeek);
     tr.innerHTML=`<td class="num">${TASKS.findIndex(x=>x.id===t.id)+1}</td><td class="task">${t.name}</td>${rowCells(t)}`;
     bindRow(tr,t);
     const pt=EXCL_PAIR[t.id], ptr=pt&&$(`#shBody tr[data-tid="${pt}"]`);
@@ -1835,8 +1939,8 @@ async function syncApxFromWeek(w){
 }
 $('#saveSchedBtn').onclick=async()=>{
   const w=WEEKS[curWeek];
-  if(!confirmOverwriteIfPublished(w)) return;
-  w.status='published';
+  if(!confirmOverwriteIfPublished(w)||!await weekFresh(curWeek)) return;
+  if(w.status!=='closed') w.status='published'; // أسبوع نتائجه معتمدة يبقى «مكتمل»
   await cloudSet('weeks',curWeek,w); await syncApxFromWeek(w);
   toast('تم حفظ الجدول ومزامنة سحب الصفائح ✓'); renderSheet(); renderAlerts(); renderArchive();
 };
@@ -1864,9 +1968,12 @@ function schedRange(txt){
   const iso=(y,mm,d)=>`${y}-${String(mm+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   const mk=y=>({from:iso(y,m1,+m[1]),to:iso(m2<m1?y+1:y,m2,+m[4])});
   if(m[3]) return mk(+m[3]); if(m[6]) return mk(m2<m1?+m[6]-1:+m[6]);
-  const Y=new Date().getFullYear(), lim=addDays(new Date().toISOString().slice(0,10),30);
+  const Y=new Date().getFullYear(), lim=addDays(todayISO(),30);
   const c=[Y-1,Y,Y+1].map(mk).filter(r=>schedDays(r.from,r.to)>0&&schedDays(r.from,r.to)<=10);
-  return c.find(r=>schedWeekFor(r.from,r.to))||c.filter(r=>r.from<=lim).pop()||c[0]||null;
+  // (2026-12-22) في يناير كان «3 January To 9 January» يقع على أسبوع السنة الماضية: الأولوية لأسبوع محفوظ يبدأ بنفس اليوم،
+  // ثم السنة التي يكون فيها أول يوم أحداً (تاريخ واحد لا يكون أحداً في سنتين متتاليتين)، ثم أي أسبوع محفوظ متداخل
+  const near=c.filter(r=>r.from<=lim).reverse();
+  return near.find(r=>WEEKS[r.from])||near.find(r=>dmDow(r.from)===0)||near.find(r=>schedWeekFor(r.from,r.to))||near[0]||c[0]||null;
 }
 async function schedFromXlsx(file){
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}); const plans=[], unknown=new Set();
@@ -1937,6 +2044,7 @@ function drApply(w,per){
 }
 // تطبيق الخطط على WEEKS + السحابة. ask: 'always' (زر الصفحة) أو 'diff' (صفحة الرفع: تأكيد فقط إن تغيّر جدول محفوظ مسبقاً)
 async function schedApply(plans,unknown,ask){
+  await weeksRefresh([...new Set(plans.map(p=>p.exact?p.wk:schedWeekFor(p.from,p.to)).filter(Boolean))]);
   const by={}; plans.forEach(p=>{ p.wk=p.exact?p.wk:(schedWeekFor(p.from,p.to)||dmWeekStart(addDays(p.from,1))); by[p.wk]=p; });
   const list=Object.values(by).sort((a,b)=>a.wk<b.wk?-1:1), MAN=TASKS.map(t=>t.id).filter(id=>!['t5','t7','t8'].includes(id));
   const nm=id=>STAFF[id]?.name||id, isNew=list.filter(p=>!WEEKS[p.wk]).length;
@@ -1991,7 +2099,8 @@ async function elementToPdfBlob(el){
   });
   let blob;
   try{
-    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    await needLibs('html2canvas','jspdf'); // windowWidth: تخطيط الحاسوب دائماً — من الجوال كان PDF يُقص عند STAFF 1
+    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:1280});
     const img=canvas.toDataURL('image/jpeg',0.92);
     const {jsPDF}=window.jspdf;
     const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
@@ -2021,8 +2130,8 @@ async function shareOrDownloadPdf(el,filenameBase,waText){
 }
 $('#shareWaBtn').onclick=async()=>{
   const w=WEEKS[curWeek];
-  if(!confirmOverwriteIfPublished(w)) return;
-  w.status='published';
+  if(!confirmOverwriteIfPublished(w)||!await weekFresh(curWeek)) return;
+  if(w.status!=='closed') w.status='published'; // أسبوع نتائجه معتمدة يبقى «مكتمل»
   await cloudSet('weeks',curWeek,w); await syncApxFromWeek(w); renderSheet(); renderAlerts(); renderArchive();
   toast('تم الحفظ ومزامنة سحب الصفائح — جارٍ تجهيز PDF...');
   try{
@@ -2030,7 +2139,10 @@ $('#shareWaBtn').onclick=async()=>{
   }catch(e){ console.error(e); toast('تعذّر تجهيز ملف الـPDF'); }
 };
 $('#newWeekBtn').onclick=async()=>{
-  const f=$('#wFrom').value||new Date().toISOString().slice(0,10), t=addDays(f,6);
+  let f=$('#wFrom').value||todayISO();
+  if(f===curWeek) f=addDays(Object.values(WEEKS).map(w=>w.dateTo).sort().pop(),1); // لم يُختر تاريخ جديد = الأسبوع التالي لآخر أسبوع محفوظ
+  const t=addDays(f,6), ov=!WEEKS[f]&&Object.values(WEEKS).find(w=>w.dateFrom<=t&&w.dateTo>=f);
+  if(ov){ toast(`⛔ يتداخل مع أسبوع محفوظ (${wkOpt(ov)}) فتُحسب أيامه مرتين — اختر تاريخ بداية آخر`); return; }
   if(WEEKS[f]){toast('هذا الأسبوع موجود مسبقاً — افتحه من «الأسبوع المعروض» أعلاه');return}
   // تحقّق حيّ من السحابة (لا يكتفي بالنسخة المحلية المخزَّنة) لمنع إنشاء نسخة مكرّرة تمحو أسبوعاً محفوظاً
   // فعلياً إذا كانت هذه الجلسة مفتوحة منذ قبل إنشاء ذلك الأسبوع في جلسة أخرى.
@@ -2040,7 +2152,7 @@ $('#newWeekBtn').onclick=async()=>{
     toast('هذا الأسبوع موجود مسبقاً على السحابة — تم فتحه بدل إنشاء نسخة جديدة (لتجنّب حذف بياناته)');
     return;
   }
-  if(!confirm(`سيتم إنشاء أسبوع جديد بتاريخ ${fmtLbl(f,t)} ونسخ توزيع آخر أسبوع محفوظ إليه.\n\nهل هذا التاريخ صحيح؟`)) return;
+  if(!confirm(`سيتم إنشاء أسبوع جديد بتاريخ ${fmtLbl(f,t)} ونسخ توزيع آخر أسبوع محفوظ إليه.\n\nهل هذا التاريخ صحيح؟ (لتاريخ آخر: ألغِ وعدّل «من تاريخ» ثم اضغط «＋ أسبوع جديد»)`)) return;
   const prevKey=Object.keys(WEEKS).sort().filter(k=>k<f).pop();
   const prevAssignments=prevKey?JSON.parse(JSON.stringify(WEEKS[prevKey].assignments||{})):{};
   WEEKS[f]={dateFrom:f,dateTo:t,label:fmtLbl(f,t),assignments:prevAssignments,results:{},
@@ -2116,10 +2228,11 @@ function renderResultsWeek(){
   $('#resWrap').innerHTML=`<div style="overflow-x:auto"><table class="res"><thead><tr><th>#</th><th>المهمة</th><th>الموظفون المكلّفون</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   $$('#resWrap input,#resWrap select').forEach(el=>el.onchange=()=>{
     const t=el.dataset.t,s=el.dataset.s;
-    WEEKS[curWeek].results[t]=WEEKS[curWeek].results[t]||{};
+    markDirty(curWeek); WEEKS[curWeek].results[t]=WEEKS[curWeek].results[t]||{};
     WEEKS[curWeek].results[t][s]= el.tagName==='SELECT'? (el.value||null) : (el.value===''?null:+el.value);
   });
 }
+Object.entries({tDonors:'donors',tRh:'rhNegative',tAph:'apheresisDonors',tDays:'workDays'}).forEach(([id,f])=>$('#'+id).onchange=e=>{ const w=WEEKS[curWeek]; if(!w) return; (w.totals=w.totals||{})[f]=+e.target.value||(f==='workDays'?5:0); markDirty(curWeek); });
 const RES_SHORT={t2:'Reception (No Cleric)',t1:'Reception',t6:'Sched. Apheresis',t9:'QC Bag & Shaker',t10:'Registration',t12:'Cleaning'};
 const resStatusPill=st=>`<span class="pill ${st==='closed'?'pb':'dr'}">${st==='closed'?'معتمد':st==='published'?'جدول معتمد':'مسودة'}</span>`;
 // عرض تجميعي لفترة/سنة: كل أسبوع محفوظ يتقاطع مع المدى يُحتسب كاملاً (الأسبوع هو وحدة النتائج المخزنة)
@@ -2133,7 +2246,7 @@ function renderResultsAgg(){
   if(!ks.length){ $('#resWrap').innerHTML='<div class="empty">لا توجد أسابيع محفوظة في هذا المدى.</div>'; return; }
   let donors=0,rh=0,plt=0,days=0,closed=0; const per={};
   ks.forEach(k=>{ const w=WEEKS[k], tt=w.totals||{};
-    donors+=tt.donors||0; rh+=tt.rhNegative||0; plt+=tt.apheresisDonors||0; days+=tt.workDays||5; if(w.status==='closed') closed++;
+    donors+=tt.donors||0; rh+=tt.rhNegative||0; plt+=tt.apheresisDonors||0; if(weekHasData(w)) days+=tt.workDays||5; if(w.status==='closed') closed++;
     TASKS.forEach(task=>Object.entries(weekResults(w)[task.id]||{}).forEach(([sid,v])=>{
       if(v===null||v===undefined||v==='') return;
       const p=per[sid]||(per[sid]={tot:0});
@@ -2170,15 +2283,15 @@ function fillResYears(){
 }
 $('#resModeSeg').onclick=e=>{
   const b=e.target.closest('button'); if(!b) return; resMode=b.dataset.m;
-  if(resMode==='period'&&!$('#resFrom').value){ const n=new Date().toISOString().slice(0,10); $('#resFrom').value=n.slice(0,8)+'01'; $('#resTo').value=n; }
+  if(resMode==='period'&&!$('#resFrom').value){ const n=todayISO(); $('#resFrom').value=n.slice(0,8)+'01'; $('#resTo').value=n; }
   if(resMode==='year') fillResYears();
   renderResults();
 };
 $('#resFrom').onchange=renderResults; $('#resTo').onchange=renderResults; $('#resYear').onchange=renderResults;
 $('#saveResBtn').onclick=async()=>{
-  const w=WEEKS[curWeek];
-  w.totals={donors:+$('#tDonors').value||0,rhNegative:+$('#tRh').value||0,apheresisDonors:+$('#tAph').value||0,workDays:+$('#tDays').value||5};
-  w.status='closed'; await cloudSet('weeks',curWeek,w); toast('تم حفظ تعديلات الأسبوع ✓'); renderArchive();
+  const w=WEEKS[curWeek]; if(!w||!await weekFresh(curWeek)) return;
+  w.totals={...w.totals,donors:+$('#tDonors').value||0,rhNegative:+$('#tRh').value||0,apheresisDonors:+$('#tAph').value||0,workDays:+$('#tDays').value||5};
+  w.status='closed'; await cloudSet('weeks',curWeek,w); toast('تم حفظ تعديلات الأسبوع ✓'); renderResults(); renderArchive();
 };
 
 /* ============ استيراد واعتماد نتائج فترة (List of donations / Wateen report) ============ */
@@ -2309,12 +2422,12 @@ $('#impReadBtn').onclick=async()=>{
     if(Object.values(WEEKS).some(w=>w.dateFrom<=e&&w.dateTo>=s)) return null; // يتداخل مع أسبوع محفوظ بتاريخ بداية مختلف
     created[s]=e; return s;
   };
-  const staffIdx={}; Object.entries(STAFF).forEach(([k,v])=>{ if(v.staffId) staffIdx[v.staffId]=k; });
+  const staffIdx={}; Object.entries(STAFF).forEach(([k,v])=>{ if(v.staffId) staffIdx[normSid(v.staffId)]=k; });
   const weeks={}, unmatched={}; let unmapped=0;
   const wk=k=>weeks[k]||(weeks[k]={key:k,isNew:!WEEKS[k],dateFrom:WEEKS[k]?.dateFrom||k,dateTo:WEEKS[k]?.dateTo||created[k],hasDon:false,hasWat:false,wb:0,plt:0,dept:0,rh:0,watTotal:0,perStaff:{},unknown:0,prod:null});
   don.forEach(d=>{ const k=keyFor(d.iso); if(!k){ unmapped++; return; } const b=wk(k); b.hasDon=true;
     if(d.site){ d.plt?b.plt++:b.wb++; if(d.dept) b.dept++; }
-    const id=staffIdx[d.sid];
+    const id=staffIdx[normSid(d.sid)];
     if(!id){ if(!d.site) return; b.unknown++; if(d.sid) unmatched[d.sid]=(unmatched[d.sid]||0)+1; return; }
     const p=b.perStaff[id]||(b.perStaff[id]={wb:0,plt:0}); d.plt?p.plt++:p.wb++; });
   wat.forEach(d=>{ const k=keyFor(d.iso); if(!k){ unmapped++; return; } const b=wk(k); b.hasWat=true; b.watTotal++; if(d.neg) b.rh++; });
@@ -2327,7 +2440,7 @@ $('#impReadBtn').onclick=async()=>{
     const b=wk(k); if(b.prod){ prodSkip.push(`${p.name}: أسبوع ${fmtLbl(b.dateFrom,b.dateTo)} له ملف آخر — تُرك`); return; }
     const per={}; p.rows.forEach(r=>{ const id=sidIdx[r.sid]; if(id&&r.n) per[id]=(per[id]||0)+r.n; });
     // الأسبوع الجاري: ملف حتى أمس يُعدّ مكتملاً (لا بيانات بعده بعد)
-    const yest=addDays(new Date().toISOString().slice(0,10),-1);
+    const yest=addDays(todayISO(),-1);
     b.prod={per,full:p.from<=b.dateFrom&&p.to>=(b.dateTo<yest?b.dateTo:yest)};
   });
   Object.values(weeks).forEach(b=>b.full=b.dateFrom>=covFrom&&b.dateTo<=covTo&&(!b.prod||b.prod.full));
@@ -2375,7 +2488,7 @@ async function impApprove(){
   if(!confirm(`اعتماد نتائج ${keys.length} أسبوع دفعة واحدة؟\n\nلكل أسبوع: نتائج W.B Donation وBleeder Apheresis وإجماليات المتبرعين/الصفائح${S.files.includes('Wateen report')?'/Rh Negative':''} تُستبدل بما في الملف.${S.files.includes('Staff productivity')?'\nStaff productivity: DR وDR Cover = رقم كل مكلَّف من القسم (المفحوصون).':''} النتائج اليدوية لباقي المهام لا تُمس.`)) return;
   const drops=keys.map(k=>S.weeks[k]).filter(b=>partialDrop(b).length);
   if(drops.length&&!confirm(`⚠️ تنبيه: ${drops.length} أسبوع محفوظ يغطيه الملف جزئياً، واعتماده سيستبدل أرقامه بأرقام أقل:\n\n${drops.map(b=>`${fmtLbl(b.dateFrom,b.dateTo)}: ${partialDrop(b).join('، ')}`).join('\n')}\n\nالأفضل إلغاء تحديده أو رفع ملف يغطي الأسبوع كاملاً. متابعة الاعتماد رغم ذلك؟`)) return;
-  $('#impApprove').disabled=true;
+  $('#impApprove').disabled=true; await weeksRefresh(keys);
   const lines=[];
   for(const k of keys){
     const b=S.weeks[k];
@@ -2408,11 +2521,13 @@ async function impApprove(){
   fillWeekPicks(); fillResYears(); renderResults(); renderArchive(); renderApx(); renderSheet();
   $('#impLog').innerHTML=`✅ تم اعتماد ${lines.length} أسبوع:<br>`+lines.join('<br>');
   toast(`تم اعتماد نتائج ${lines.length} أسبوع ✓`);
+  const lu={at:new Date().toISOString(),weeks:lines.length}; await cloudSet('settings','lastUpdate',lu).then(()=>updShowLast(lu)).catch(()=>{}); // علامة انتهاء التحديث لبقية الأجهزة
 }
 
 /* ============ رسالة الجمعة ============ */
 $('#genMsgBtn').onclick=()=>{
-  const w=WEEKS[curWeek],t=w.totals,avg=Math.round((t.donors||0)/(t.workDays||5));
+  const w=WEEKS[curWeek]; if(!w||!weekHasData(w)){ toast('لا نتائج لهذا الأسبوع بعد — اختر أسبوعاً له نتائج'); return; }
+  const t=w.totals,avg=Math.round((t.donors||0)/(t.workDays||5));
   const prevK=Object.keys(WEEKS).sort().filter(k=>k<curWeek).pop(), p=prevK?WEEKS[prevK].totals:null;
   const cmp=(a,b,l)=> p&&b? (a>b?`\n📈 ${l} بزيادة ${Math.round((a-b)/b*100)}% عن الأسبوع الماضي`:'') : '';
   const msg=
@@ -2443,14 +2558,16 @@ Rh Negative ${t.rhNegative}
 /* ============ الإحصائيات ============ */
 $('#runStats').onclick=renderStats;
 $$('[data-range]').forEach(b=>b.onclick=()=>{
-  const n=+b.dataset.range, to=new Date();
-  $('#sTo').value=to.toISOString().slice(0,10);
-  $('#sFrom').value=addDays(to.toISOString().slice(0,10),-7*n);
+  const ks=Object.keys(WEEKS).filter(k=>weekHasData(WEEKS[k])).sort().slice(-b.dataset.range); // آخر N أسبوع لها نتائج فعلاً
+  $('#sTo').value=ks.length?WEEKS[ks[ks.length-1]].dateTo:todayISO();
+  $('#sFrom').value=ks[0]||addDays(todayISO(),-7*b.dataset.range);
   renderStats();
 });
 $('#printStatsBtn').onclick=()=>{const o=document.title;document.title=`Productivity_Report_${$('#sFrom').value}_to_${$('#sTo').value}`;window.print();setTimeout(()=>document.title=o,700)};
 $('#targetBtn').onclick=async()=>{
-  const n=prompt('الهدف الشهري لعدد المتبرعين:',TARGET.monthly||''); if(n===null)return;
+  const mon={}, cur=todayISO().slice(0,7); Object.values(WEEKS).forEach(w=>{ const m=w.dateFrom.slice(0,7); if(m<cur&&weekHasData(w)) mon[m]=(mon[m]||0)+(+w.totals.donors||0); });
+  const l3=Object.keys(mon).sort().slice(-3), avg=l3.length?Math.round(l3.reduce((a,m)=>a+mon[m],0)/l3.length):0;
+  const n=prompt(`الهدف الشهري لعدد المتبرعين:${avg?`\n(متوسط آخر ${l3.length} أشهر مكتملة: ${avg})`:''}`,TARGET.monthly||avg||''); if(n===null)return;
   const v=+n; if(!v||v<0){toast('رقم غير صالح');return}
   TARGET={monthly:v}; await cloudSet('settings','target',TARGET); toast('تم حفظ الهدف الشهري ✓'); renderStats();
 };
@@ -2502,7 +2619,8 @@ function apxCoverage(f,t){
 const STAT_MERGE={t5:'t4'};
 const STAT_TASKS=TASKS.filter(t=>!STAT_MERGE[t.id]);
 function aggregate(f,t){
-  const ks=Object.keys(WEEKS).filter(k=>inRange(k,f,t)).sort();
+  // أسبوع بلا نتائج بعد (الجاري) لا يُحتسب: كان يعطي تنبيه «انخفاض مفاجئ» لكل الموظفين ويخفض المتوسطات
+  const ks=Object.keys(WEEKS).filter(k=>inRange(k,f,t)&&weekHasData(WEEKS[k])).sort();
   const per={}, dept={donors:0,rhNegative:0,apheresisDonors:0,days:0,weeks:ks.length};
   const blankRatings=()=>({excellent:0,satisfactory:0,unsatisfactory:0});
   const blankPerson=(id,name,role)=>({id,name,role:role||'technical',total:0,tasks:{},taskAssigned:{},taskRatings:{},assigned:0,countAssigned:0,ratingCounts:blankRatings(),ratingTotal:0,ratingScoreSum:0,ratingByWeek:{},variety:new Set(),weeks:{}});
@@ -2653,7 +2771,7 @@ function renderStats(){
   cmpData={per,ks};
   if(!ks.length){ $('#statsOut').innerHTML='<div class="card"><div class="empty">لا توجد بيانات في هذا المدى.</div></div>'; return; }
   // فترة سابقة مماثلة للمقارنة
-  const span=ks.length, prevKeys=Object.keys(WEEKS).sort().filter(k=>k<ks[0]).slice(-span);
+  const span=ks.length, prevKeys=Object.keys(WEEKS).sort().filter(k=>k<ks[0]&&weekHasData(WEEKS[k])).slice(-span);
   const prev=prevKeys.reduce((a,k)=>{const T=WEEKS[k].totals||{};a.donors+=T.donors||0;a.rh+=T.rhNegative||0;a.aph+=T.apheresisDonors||0;return a},{donors:0,rh:0,aph:0});
   const delta=(c,p)=>!p?'<span class="flat">— لا مقارنة</span>':(()=>{const d=Math.round((c-p)/p*100);return `<span class="${d>0?'up':d<0?'down':'flat'}">${d>0?'▲':d<0?'▼':'●'} ${Math.abs(d)}% عن الفترة السابقة</span>`})();
   const avgDay=dept.days?Math.round(dept.donors/dept.days):0;
@@ -2888,6 +3006,9 @@ function renderStaff(){
     const nn=n.trim().toUpperCase(); if(!nn||nn===cur)return;
     if(Object.entries(STAFF).some(([k,v])=>k!==id&&v.name===nn)){toast('الاسم موجود مسبقاً');return}
     STAFF[id].name=nn; await cloudSet('staff',id,STAFF[id]);
+    // جدول الصفائح يخزّن الاسم لا المعرّف — يُحدَّث معه وإلا ظهرت خانته فارغة
+    for(const [ak,a] of Object.entries(APX)){ let ch=false; (a.rows||[]).forEach(r=>['s1','s2'].forEach(f=>{ if(r[f]===cur){ r[f]=nn; ch=true; } })); if(ch) await cloudSet('apheresis',ak,a); }
+    renderApx();
     renderStaff(); renderSheet(); renderResults(); renderArchive(); toast('تم تعديل الاسم ✓');
   });
   $$('[data-eid]').forEach(b=>b.onclick=async()=>{
@@ -2900,22 +3021,20 @@ function renderStaff(){
 $('#addStaffBtn').onclick=async()=>{
   const n=$('#newStaff').value.trim().toUpperCase(); if(!n)return;
   if(Object.values(STAFF).some(s=>s.name===n)){toast('الاسم موجود');return}
-  const id='s'+(Date.now()%100000);
-  STAFF[id]={name:n,active:true,role:$('#newStaffRole').value,staffId:$('#newStaffId').value.trim(),order:Object.keys(STAFF).length+1,joinDate:new Date().toISOString().slice(0,10)};
+  const id='s'+Date.now();
+  STAFF[id]={name:n,active:true,role:$('#newStaffRole').value,staffId:$('#newStaffId').value.trim(),order:Math.max(0,...Object.values(STAFF).map(s=>+s.order||0))+1,joinDate:todayISO()};
   await cloudSet('staff',id,STAFF[id]); $('#newStaff').value=''; $('#newStaffId').value=''; renderStaff(); renderSheet(); toast('تمت إضافة '+n);
 };
 
 /* ============ الأرشيف ============ */
 function renderArchive(){
   const ks=Object.keys(WEEKS).sort().reverse();
-  $('#arcBody').innerHTML=ks.map(k=>{const w=WEEKS[k];return `<tr><td class="nm">${w.label}</td>
+  $('#arcBody').innerHTML=ks.map(k=>{const w=WEEKS[k];return `<tr><td class="nm">${wkOpt(w)}</td>
     <td>${w.totals?.donors||0}</td><td>${w.totals?.rhNegative||0}</td><td>${w.totals?.apheresisDonors||0}</td>
     <td><span class="pill ${w.status==='closed'?'pb':'dr'}">${w.status==='closed'?'مكتمل':w.status==='published'?'معتمد':'مسودة'}</span></td>
     <td><button class="btn sm ghost" data-open="${k}">فتح</button></td></tr>`}).join('');
   $$('[data-open]').forEach(b=>b.onclick=()=>{
-    curWeek=b.dataset.open; fillWeekPicks(); renderSheet(); renderResults(); renderAlerts();
-    $$('.navbtn').forEach(x=>x.classList.remove('active')); $$('.navbtn')[0].classList.add('active');
-    $$('.page').forEach(p=>p.classList.remove('on')); $('#pg-schedule').classList.add('on');
+    openWeek(b.dataset.open); $('.navbtn[data-pg=schedule]').click();
   });
 }
 
@@ -2932,7 +3051,7 @@ function renderApx(){
   if(!curApx||!APX[curApx]) curApx=keys[0];
   $('#apxPick').innerHTML=keys.map(k=>`<option value="${k}" ${k===curApx?'selected':''}>${APX[k].month}</option>`).join('');
   const a=APX[curApx]; $('#apxMonth').value=a.month; $('#apxSub').textContent=a.month;
-  const opts=v=>`<option value="">—</option>`+activeStaff().map(s=>`<option ${s.name===v?'selected':''}>${s.name}</option>`).join('');
+  const opts=v=>`<option value="">—</option>`+(v&&!activeStaff().some(s=>s.name===v)?`<option selected>${v}</option>`:'')+activeStaff().map(s=>`<option ${s.name===v?'selected':''}>${s.name}</option>`).join('');
   $('#apxBody').innerHTML=(a.rows||[]).map((r,i)=>`<tr><td class="num">${i+1}</td>
     <td><select data-r="${i}" data-f="s1">${opts(r.s1)}</select></td>
     <td><select data-r="${i}" data-f="s2">${opts(r.s2)}</select></td>
@@ -2957,9 +3076,8 @@ $('#apxAddRow').onclick=()=>{
 };
 $('#apxSave').onclick=async()=>{
   if(!curApx||!APX[curApx]){toast('أنشئ جدولاً شهرياً جديداً أولاً');return}
-  const key=(APX[curApx].month||'apx').replace(/[^A-Za-z0-9]+/g,'_');
-  const data=APX[curApx]; if(key!==curApx){ delete APX[curApx]; APX[key]=data; curApx=key; }
-  await cloudSet('apheresis',curApx,data); renderApx(); toast('تم حفظ جدول الصفائح ✓');
+  await cloudSet('apheresis',curApx,APX[curApx]); // نفس المفتاح دائماً — تغييره كان يُنشئ نسخة مكررة ويفصل الجدول عن مزامنة الأسبوع
+  renderApx(); toast('تم حفظ جدول الصفائح ✓');
 };
 $('#apxPrint').onclick=()=>{
   if(!curApx||!APX[curApx]){toast('لا يوجد جدول لعرضه');return}
@@ -3445,7 +3563,7 @@ function qiSectionHtml(agg,d,std,docNo,perTag){
       <div class="rpt-eyebrow"><span class="rpt-rule"></span><span class="rpt-no">08</span> —— QUALITY INDICATORS${perTag}</div>
       <div class="rpt-headrow"><h2 class="rpt-h2">Quality indicators and corrective actions</h2><p class="rpt-ar-h">مؤشرات الجودة مقابل الأهداف والفترة السابقة، والإجراءات التصحيحية للمؤشرات التي لم تتحقق · ${std.lb}</p></div>
       <div class="rpt-doc">
-        ${fld('Document No.',docNo)}${fld('Version',ed('data-qcfg="version"',QI_CFG.version,'1.0','90px'))}${fld('Issued',fmtDMY(new Date().toISOString().slice(0,10)))}
+        ${fld('Document No.',docNo)}${fld('Version',ed('data-qcfg="version"',QI_CFG.version,'1.0','90px'))}${fld('Issued',fmtDMY(todayISO()))}
         ${fld('Period',`${fmtDMY(agg.dateFrom)} – ${fmtDMY(agg.dateTo)}${agg.who?` · ${repWhoLbl(agg.who)}`:''}`)}${fld('Previous period',pa?`${fmtDMY(pa.dateFrom)} – ${fmtDMY(pa.dateTo)}`:'Not available in the loaded files')}${fld('Monitoring frequency',`<span class="noprint"><select class="qi-in" data-qcfg="freq" style="max-width:150px">${QI_FREQ.map(f=>`<option${f===QI_CFG.freq?' selected':''}>${f}</option>`).join('')}</select></span><span class="printonly">${dsEsc(QI_CFG.freq)}</span>`)}
         ${fld('Reference standard',std.full)}${fld('Data source','Blood bank system exports: List of donations, Discarded products')}${fld('Next review',ed('data-qnext="1"',QI_NEXT[id],'dd/mm/yyyy','130px'))}
       </div>
@@ -3488,7 +3606,7 @@ function qiBind(agg,d){
 // نفس اختيار المعيار (repStd) وإعدادات الوثيقة (settings/qiStd). الأهداف والإجراءات التصحيحية تبقى في تقرير التبرعات.
 function qiDocFor(code,from,to){
   const std=REP_STDS[repStd]; if(!std) return null;
-  return {std,no:`${String(QI_CFG.prefix||'DCBB-QI')}-${code}-${String(to||'').slice(0,7)}`,ver:QI_CFG.version,freq:QI_CFG.freq,issued:fmtDMY(new Date().toISOString().slice(0,10)),sign:QI_CFG.sign||{},from,to};
+  return {std,no:`${String(QI_CFG.prefix||'DCBB-QI')}-${code}-${String(to||'').slice(0,7)}`,ver:QI_CFG.version,freq:QI_CFG.freq,issued:fmtDMY(todayISO()),sign:QI_CFG.sign||{},from,to};
 }
 const QI_SIGN=[['prep','Prepared by'],['rev','Reviewed by (Quality)'],['appr','Approved by (Blood Bank Medical Director)']];
 function qiDocFields(D,period,source){
@@ -3580,7 +3698,7 @@ async function exportReportPptx(agg,d){
   d=d||reportDerive(agg);
   const {sex,hasFD,hasFC,byCollected,byDiscarded,topReasons,trackedDiscarded,overallRate,offsitePct,rateRows}=d;
   const DARK='122036',INK='15181C',MUT='6E7580',BLUE='48688F',LINE='DBD8D2';
-  const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
+  await needLibs('PptxGenJS'); const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
 
   let s;
   // (2026-11-23، طلب حسن) ترقيم متتابع للشرائح المختارة + الفترة أعلى كل شريحة
@@ -3700,7 +3818,7 @@ async function exportReportPptx(agg,d){
     const H=t=>({text:t,options:{bold:true,fill:{color:INK},color:'FFFFFF'}}), stc={ok:'1F7A47',no:'B3261E',na:'9CA1A6'};
     const head=t=>{ s=P.addSlide(); s.background={color:'F2F1EE'}; s.addText(secNo()+' —— QUALITY INDICATORS',{x:0.5,y:0.35,fontSize:11,color:MUT,charSpacing:2}); per(); s.addText(t,{x:0.5,y:0.65,fontSize:22,bold:true,color:INK}); };
     head('Quality indicators');
-    s.addText(`Document ${docNo} · Version ${QI_CFG.version} · Issued ${fmtDMY(new Date().toISOString().slice(0,10))} · Monitoring: ${QI_CFG.freq} · Previous period: ${pa?`${fmtDMY(pa.dateFrom)} – ${fmtDMY(pa.dateTo)}`:'not available'}${QI_NEXT[id]?` · Next review: ${QI_NEXT[id]}`:''}\n${qiDisclaimer(std)}`,{x:0.5,y:1.15,w:10.7,h:0.6,fontSize:8.5,color:MUT,valign:'top',margin:0});
+    s.addText(`Document ${docNo} · Version ${QI_CFG.version} · Issued ${fmtDMY(todayISO())} · Monitoring: ${QI_CFG.freq} · Previous period: ${pa?`${fmtDMY(pa.dateFrom)} – ${fmtDMY(pa.dateTo)}`:'not available'}${QI_NEXT[id]?` · Next review: ${QI_NEXT[id]}`:''}\n${qiDisclaimer(std)}`,{x:0.5,y:1.15,w:10.7,h:0.6,fontSize:8.5,color:MUT,valign:'top',margin:0});
     const rows=[[H('#'),H('Indicator'),H('Definition'),H('Num / Den'),H('Previous'),H('Result'),H('Target'),H('Target source'),H('Status')]];
     Q.forEach((q,i)=>{ const st=qiStatus(q), t=QI_CFG.targets?.[q.id];
       rows.push([String(i+1),{text:`${q.name}\n${q.tag}`,options:{bold:true}},{text:q.def,options:{color:MUT}},q.den!=null?`${fmtNum(q.num)} / ${fmtNum(q.den)}`:'–',qiFmtV(q,q.prev),{text:qiFmt(q),options:{bold:true}},t==null||t===''?'–':`${q.dir==='low'?'≤':'≥'} ${t}${q.unit}`,QI_CFG.tsrc?.[q.id]||'',{text:st.lb,options:{bold:true,color:stc[st.k]}}]); });
@@ -3790,7 +3908,7 @@ function renderReportArchive(){
 const lv$=id=>document.getElementById(id);
 const lvDays=(a,b)=>Math.round((new Date(b)-new Date(a))/86400000)+1;
 const lvRange=(s,e)=>{const r=[];let d=new Date(s),en=new Date(e);while(d<=en){r.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}return r;};
-const lvToday=()=>new Date().toISOString().slice(0,10);
+const lvToday=()=>todayISO();
 const lvGenId=()=>'lv'+Date.now()+Math.random().toString(36).slice(2,7);
 const lvArr=obj=>Object.entries(obj).map(([id,v])=>({id,...v}));
 function lvColor(staffId){ const i=activeStaff().findIndex(s=>s.id===staffId); return LV_COLORS[(i<0?0:i)%LV_COLORS.length]; }
@@ -3829,21 +3947,27 @@ function lvRenderAll(){
 }
 
 /* ── عطل السعودية ── */
+// 1 شوال و10 ذو الحجة حسب أم القرى لأي سنة (كانت تواريخ ثابتة، و2027 فيها خاطئة)؛ العيد = يوم قبله إلى 3 بعده كما في 2025 و2026
+const lvEidMemo={};
+function lvEids(y){
+  if(lvEidMemo[y]) return lvEidMemo[y]; const o=[];
+  for(let t=Date.UTC(y,0,1,9);new Date(t).getUTCFullYear()===+y;t+=864e5){ const p=lvHijriParts(new Date(t));
+    if((p.month===10&&p.day===1)||(p.month===12&&p.day===10)) o.push({fitr:p.month===10,d:new Date(t).toISOString().slice(0,10)}); }
+  return lvEidMemo[y]=o;
+}
 function lvSaudiHolidays(y){
   const h=[];
   lvRange(`${y}-02-21`,`${y}-02-22`).forEach(d=>h.push({date:d,name:'🏛️ التأسيس',color:'#1d4ed8'}));
-  const eidFitr={2025:['2025-03-29','2025-04-02'],2026:['2026-03-19','2026-03-23'],2027:['2027-02-25','2027-02-25']};
-  const eidAdha={2025:['2025-06-05','2025-06-09'],2026:['2026-05-26','2026-05-30'],2027:['2027-05-06','2027-05-06']};
   lvRange(`${y}-09-22`,`${y}-09-23`).forEach(d=>h.push({date:d,name:'🇸🇦 وطني',color:'#0f766e'}));
   lvRange(`${y}-06-15`,`${y}-08-31`).forEach(d=>h.push({date:d,name:'☀️ صيفية',color:'#a16207'}));
-  if(eidFitr[y]) lvRange(eidFitr[y][0],eidFitr[y][1]).forEach(d=>h.push({date:d,name:'🌙 عيد الفطر',color:'#c2410c'}));
-  if(eidAdha[y]) lvRange(eidAdha[y][0],eidAdha[y][1]).forEach(d=>h.push({date:d,name:'🐑 عيد الأضحى',color:'#7c3aed'}));
+  lvEids(y).forEach(e=>lvRange(addDays(e.d,-1),addDays(e.d,3)).forEach(d=>h.push(e.fitr?{date:d,name:'🌙 عيد الفطر',color:'#c2410c'}:{date:d,name:'🐑 عيد الأضحى',color:'#7c3aed'})));
   return h;
 }
 
 /* ── تحويل هجري/ميلادي ── */
+const LV_HFMT=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{year:'numeric',month:'numeric',day:'numeric'});
 function lvHijriParts(dateObj){
-  const parts=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(dateObj);
+  const parts=LV_HFMT.formatToParts(dateObj);
   let y=0,m=0,d=0;
   parts.forEach(p=>{ if(p.type==='year')y=+p.value; if(p.type==='month')m=+p.value; if(p.type==='day')d=+p.value; });
   return {year:y,month:m,day:d};
@@ -4028,7 +4152,7 @@ function lvRenderList(){
     const days=lvDays(l.start,l.end); const td=lvToday();
     const active=l.start<=td&&l.end>=td;
     const statusColor=active?'var(--ok)':'var(--faint)';
-    const statusText=active?'🟢 جارية الآن':'⚫ منتهية أو مستقبلية';
+    const statusText=active?'🟢 جارية الآن':l.start>td?'🔵 قادمة':'⚫ منتهية';
     const nm=sName(l.staffId);
     return `<div class="lv-leave-card">
       <div class="lv-lc-top">
@@ -4127,7 +4251,7 @@ function lvOpenProfile(staffId){
     <div class="lv-pm-stat"><div class="lv-pm-sval">${el.length}</div><div class="lv-pm-slabel">إجمالي الإجازات</div></div>
     <div class="lv-pm-stat"><div class="lv-pm-sval">${totD}</div><div class="lv-pm-slabel">إجمالي الأيام</div></div>
     <div class="lv-pm-stat"><div class="lv-pm-sval" style="color:var(--ok)">${onNow}</div><div class="lv-pm-slabel">في إجازة الآن</div></div>
-    <div class="lv-pm-stat"><div class="lv-pm-sval">${el.length?lvDays(el[el.length-1].start,el[el.length-1].end):0}</div><div class="lv-pm-slabel">أقل إجازة (أيام)</div></div>`;
+    <div class="lv-pm-stat"><div class="lv-pm-sval">${el.length?Math.min(...el.map(l=>lvDays(l.start,l.end))):0}</div><div class="lv-pm-slabel">أقل إجازة (أيام)</div></div>`;
   const tc={}; el.forEach(l=>{ tc[l.type]=(tc[l.type]||0)+1; });
   lv$('lvPmTypeDist').innerHTML=Object.entries(tc).map(([k,v])=>`<span class="lv-badge lv-b-${LV_TCLASS[k]}">${LV_TYPES[k]}: ${v}</span>`).join('');
   lv$('lvPmLeaveList').innerHTML=el.length?el.map(l=>`<div class="lv-pm-lrow"><span><span class="lv-badge lv-b-${LV_TCLASS[l.type]}">${LV_TYPES[l.type]}</span></span><span style="color:var(--muted)" dir="ltr">${l.start} → ${l.end}</span><span style="font-weight:800">${lvDays(l.start,l.end)} يوم</span></div>`).join(''):'<div class="lv-empty" style="padding:14px">لا توجد إجازات</div>';
@@ -4607,7 +4731,7 @@ lv$('lvCpTitle').addEventListener('change',e=>{
 // مناوبون فقط بلا تحديد مهمة (الإنجاز الفعلي يُحسب من «إدخال النتائج»). الخانات من نفس قائمة STAFF — التوزيع بين الجميع بلا تقييد بالفئة.
 const DM_DEFAULT_WORKDAYS=[0,1,2,3,4,5]; // الأحد–الجمعة، السبت مغلق (نفس نمط ملف الإكسل الأصلي)
 const DM_DEFAULT_PER_DAY=2;             // مناوبان في أيام الأسبوع، والجمعة مناوب واحد فقط
-let DAMMI={}, curDm=new Date().toISOString().slice(0,7), dmSaveT=null;
+let DAMMI={}, curDm=todayISO().slice(0,7); const dmPending=new Map(); // شهر ← مؤقت حفظه
 
 const dmDate=s=>new Date(s+'T00:00:00Z');
 const dmISO=d=>d.toISOString().slice(0,10);
@@ -4653,17 +4777,20 @@ function dmMonthCounts(mk){
   Object.entries(doc.days||{}).forEach(([ds,r])=>{ if(dmIsWork(doc,ds)) dmOn(r).forEach(s=>c[s]=(c[s]||0)+1); });
   return c;
 }
-function dmQueueSave(){
-  const mk=curDm; clearTimeout(dmSaveT); $('#dmSaveState').textContent='… جارٍ الحفظ';
-  dmSaveT=setTimeout(async()=>{
-    const d=DAMMI[mk]; if(!d) return;
-    Object.keys(d.days).forEach(ds=>{ const r=d.days[ds];
-      if(r.staff){ r.staff=r.staff.map(x=>x||''); while(r.staff.length&&!r.staff[r.staff.length-1]) r.staff.pop(); if(!r.staff.length) delete r.staff; }
-      if(!Object.keys(r).length) delete d.days[ds]; });
-    d.updatedAt=new Date().toISOString();
-    try{ await cloudSet('dammi',mk,JSON.parse(JSON.stringify(d))); $('#dmSaveState').textContent='تم الحفظ ✓'; }
-    catch(e){ console.warn(e); $('#dmSaveState').textContent='⚠️ تعذّر الحفظ — أعد المحاولة'; }
-  },500);
+function dmQueueSave(){ // مؤقت لكل شهر: الانتقال السريع لشهر آخر لا يلغي حفظ السابق
+  const mk=curDm; clearTimeout(dmPending.get(mk)); $('#dmSaveState').textContent='… جارٍ الحفظ';
+  dmPending.set(mk,setTimeout(()=>dmSaveNow(mk),500));
+}
+const dmFlush=()=>[...dmPending.keys()].forEach(mk=>{ clearTimeout(dmPending.get(mk)); dmSaveNow(mk); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) dmFlush(); }); // إغلاق التبويب قبل انتهاء المؤقت
+async function dmSaveNow(mk){
+  dmPending.delete(mk); const d=DAMMI[mk]; if(!d) return;
+  Object.keys(d.days).forEach(ds=>{ const r=d.days[ds];
+    if(r.staff){ r.staff=r.staff.map(x=>x||''); while(r.staff.length&&!r.staff[r.staff.length-1]) r.staff.pop(); if(!r.staff.length) delete r.staff; }
+    if(!Object.keys(r).length) delete d.days[ds]; });
+  d.updatedAt=new Date().toISOString();
+  try{ await cloudSet('dammi',mk,JSON.parse(JSON.stringify(d))); $('#dmSaveState').textContent='تم الحفظ ✓'; }
+  catch(e){ console.warn(e); $('#dmSaveState').textContent='⚠️ تعذّر الحفظ — أعد المحاولة'; }
 }
 
 function dmSlotCell(ds,j,rec,counts){
@@ -5498,7 +5625,7 @@ function dsMxHtml(D,print){
 }
 async function dsExportMx(key){
   const D=DS_MX[key]; if(!D||!D.tot){ toast('لا توجد بيانات للطباعة'); return; }
-  const R=dsRange(), M={R,site:D.sec,siteLb:'Sector'}, today=fmtDMY(new Date().toISOString().slice(0,10));
+  const R=dsRange(), M={R,site:D.sec,siteLb:'Sector'}, today=fmtDMY(todayISO());
   const ci=D.ct.indexOf(Math.max(...D.ct)), top=[...D.rows].sort((a,b)=>b.t-a.t)[0];
   const k=(lb,vl,dt)=>`<div class="dsp-mxk"><div class="lb">${lb}</div><div class="vl">${vl}</div><div class="dt">${dt}</div></div>`;
   const body=dsPrintHead(M)+`<div class="dsp-sec s-iss" dir="ltr"><div class="dsp-st">Issuing Units · ${dsEsc(D.title)}</div>
@@ -5597,7 +5724,7 @@ async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واح�
   if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
   // (2026-10-13، طلب حسن) ثلاث صفحات: Donors + Received، ثم Platelets + Issuing، ثم Draws
-  const sheets=dsPageGroups(main).map(g=>[dsPrintHead(M),...g.map(dsPrintSec)].join('')), today=fmtDMY(new Date().toISOString().slice(0,10));
+  const sheets=dsPageGroups(main).map(g=>[dsPrintHead(M),...g.map(dsPrintSec)].join('')), today=fmtDMY(todayISO());
   if(dr) sheets.push(dsPrintHead(M)+dsPrintSec(dsPrintEn(dr))+dsDrawsTable(DRW));
   const drI=dr?sheets.length-1:-1;
   if(M.D) sheets.push(dsPrintHead(M)+qiDspSheet(M.D,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M)));
@@ -5692,7 +5819,7 @@ async function dsExportPptx(saved){
   const strip=h=>h.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').trim();
   const logo=dsLogos.moh?await dsSvgPng(MOH_LOGO_SVG,600):null, icons={};
   for(const s of M.secs) for(const c of s.cards) if(c.ic&&!icons[c.ic]) icons[c.ic]=await dsSvgPng(c.ic,256).catch(()=>null);
-  const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
+  await needLibs('PptxGenJS'); const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
   const PW=11.69, PH=8.27, MX=0.45;
   // قالب كل الشرائح (بما فيها شرائح الجدول التلقائية): DONE BY أسفل كل شريحة
   P.defineSlideMaster({title:'DS',background:{color:BG},objects:[
@@ -6227,8 +6354,9 @@ async function arcAuto(){
   for(const t of ARC_TYPES){
     const c=UP[t]; if(!c?.file||!c.from||c.from>ye||c.to<ys) continue;
     const k=arcKey(t,y), a=UP[k], end=c.to<ye?c.to:ye;
-    if(a&&a.to>=end) continue;
-    const v=await upBuild(t,c.file,{from:null,to:null},a||null,y).catch(e=>{ console.warn('arcAuto',e); return null; });
+    // نسخة مكتملة لا تُعاد؛ إلا إن رُفع ملف أحدث منها قبل أبريل (آخر يوم في السنة قد يكون صُدّر ناقصاً) — 2026-12-22
+    if(a&&(a.added>=c.added||(a.to>=end&&a.added>=`${cy}-04-01`))) continue;
+    const v=await upBuild(t,c.file,{from:null,to:end},a||null,y).catch(e=>{ console.warn('arcAuto',e); return null; });
     if(!v) continue; await arcPut(k,v); ch=true;
     toast(`📦 تم تثبيت ${UP_TYPES[t].name} لسنة ${y} تلقائياً`);
   }
@@ -6306,7 +6434,7 @@ function cpRanges(){
 function cpFillSel(){
   const sp=cpSpan(), cy=new Date().getFullYear(), ys=[]; const y0=Math.min(ARC_FIRST,sp?+sp.from.slice(0,4):cy), y1=Math.max(cy,sp?+sp.to.slice(0,4):cy);
   for(let y=y1;y>=y0;y--) ys.push(y);
-  if(!cpSel){ const e=sp?sp.to:new Date().toISOString().slice(0,10), Y=+e.slice(0,4), M=+e.slice(5,7);
+  if(!cpSel){ const e=sp?sp.to:todayISO(), Y=+e.slice(0,4), M=+e.slice(5,7);
     cpSel={A:{y:Y-1,q:Math.ceil(M/3),h:M<=6?1:2,m:M,f:`${Y-1}-01-01`,t:addDays(e,-365)},B:{y:Y,q:Math.ceil(M/3),h:M<=6?1:2,m:M,f:`${Y}-01-01`,t:e}}; }
   const sel=(id,v,opts)=>`<select class="inp" data-k="${id}">${opts.map(([x,lb])=>`<option value="${x}"${String(x)===String(v)?' selected':''}>${lb}</option>`).join('')}</select>`;
   const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -6646,7 +6774,7 @@ async function cpExportPdf(plain){
     sheets.push(cpPrintHead(D)+parts.join(''));
   });
   if(D) sheets.push(cpPrintHead(D)+qiDspSheet(D,`A: ${dsPer(CP.A)} · B: ${dsPer(CP.B)} · ${CP.sites}`,QI_CP_SRC,null,'Indicator targets and corrective actions are recorded in the Donations Analysis report.'));
-  const today=fmtDMY(new Date().toISOString().slice(0,10)), box=$('#cpPrint');
+  const today=fmtDMY(todayISO()), box=$('#cpPrint');
   box.classList.toggle('dsp-plain',!!plain);
   box.innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${i===0?' dsp-fill':''}" dir="ltr"><div class="dsp-body">${b}</div>
     <div class="dsp-foot" dir="ltr"><span>DONE BY : HASAN ALAGOUL</span><span class="pg">Page ${i+1} of ${sheets.length} · Printed ${today}</span></div></div>`).join('');
@@ -6675,7 +6803,7 @@ async function cpExportPptx(){
   const ACC='8E2A43',INK='2B2231',MUT='6B5A63',LINE='E6D4DA',BG='F2E6E9',THEAD='4A2A3C',GOOD='2E7D4F',BAD='B3261E',AGR='7A6B73';
   const SC=k=>(CP_COL[k]||'#8E2A43').slice(1), CC=c=>c==='good'?GOOD:c==='bad'?BAD:MUT;
   const logo=dsLogos.moh?await dsSvgPng(MOH_LOGO_SVG,600):null;
-  const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
+  await needLibs('PptxGenJS'); const P=new PptxGenJS(); P.defineLayout({name:'A4L',width:11.69,height:8.27}); P.layout='A4L';
   const PW=11.69, PH=8.27, MX=0.45, TOP=1.24, BOT=PH-0.52;
   P.defineSlideMaster({title:'CP',background:{color:BG},objects:[
     {rect:{x:MX,y:PH-0.47,w:PW-2*MX,h:0.012,fill:{color:ACC,transparency:70},line:{color:ACC,transparency:70}}},
@@ -6737,6 +6865,50 @@ $('#cpPdfBtn').onclick=()=>cpExportPdf(false);
 $('#cpPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('cpStdPick')); qiStdPickBind('cpStdPick');
 $('#cpPdfPlainBtn').onclick=()=>cpExportPdf(true);
 $('#cpPptBtn').onclick=()=>cpExportPptx().catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); });
+
+/* ============ 🔄 تحديث البيانات + 💾 نسخة احتياطية (2026-12-22، طلب حسن) ============ */
+// المتصفح لا يشغّل أوامر الجهاز: الزر يفتح bbupdate://run → تطبيق «BB Update» على الماك → bb-update.mjs (تنزيل، رفع، اعتماد).
+// الانتهاء يُعرف من settings/lastUpdate التي يكتبها impApprove، ثم تُجلب البيانات الجديدة دون تحديث الصفحة
+function updShowLast(u){ $('#updLast').textContent=u?.at?`آخر تحديث: ${new Date(u.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`:''; }
+const updBar=(m,bad)=>{ const b=$('#updBar'); b.hidden=!m; b.textContent=m||''; b.classList.toggle('bad',!!bad); };
+async function dataRefresh(){
+  if(DIRTY.size||dmPending.size) throw new Error('لديك تعديلات لم تُحفظ — احفظها ثم اضغط تحديث');
+  const [st,wk,ax,dm,se]=await Promise.all(['staff','weeks','apheresis','dammi','settings'].map(cloudAll));
+  STAFF=st; WEEKS=wk; APX=ax; DAMMI=dm; TARGET=se.target||TARGET; updShowLast(se.lastUpdate);
+  await loadLeaves(); if(!WEEKS[curWeek]) curWeek=Object.keys(WEEKS).sort().pop();
+  renderAll(); UP_SYNC=UP_SYNC.catch(()=>{}).then(upSync); await UP_SYNC;
+}
+let updT=null;
+$('#updBtn').onclick=async()=>{
+  if(!CLOUD){ location.reload(); return; }
+  const mac=/Macintosh/.test(navigator.userAgent)&&!navigator.maxTouchPoints; // iPad يعرّف نفسه Macintosh
+  if(!mac){ try{ toast('🔄 جارٍ جلب آخر البيانات…'); await dataRefresh(); toast('تم جلب آخر البيانات ✓ — التنزيل من نظام بنك الدم يعمل من الماك'); }catch(e){ toast('⚠️ '+e.message); } return; }
+  if(updT){ toast('التحديث يعمل الآن — تابع نافذة Terminal'); return; }
+  if(!confirm('تحديث البيانات من نظام بنك الدم؟\n\nتُنزَّل التقارير الستة وتُرفع هنا وتُعتمد النتائج تلقائياً. قد يطلب FortiClient أو نظام التقارير تسجيل الدخول.')) return;
+  const t0=new Date().toISOString(), end=Date.now()+60*6e4;
+  updBar('🔄 بدأ التحديث — تابع نافذة Terminal، وستظهر الأرقام هنا تلقائياً عند الانتهاء. لم تُفتح نافذة؟ اسمح للمتصفح بفتح «BB Update».');
+  location.href='bbupdate://run';
+  updT=setInterval(async()=>{
+    if(Date.now()>end){ clearInterval(updT); updT=null; updBar('⚠️ لم يصل تأكيد انتهاء التحديث خلال ساعة — راجع نافذة Terminal.',true); return; }
+    const u=await db.fs.getDoc(db.fs.doc(db.d,'settings','lastUpdate')).then(x=>x.data(),()=>null); // أثناء VPN لا إنترنت — يُعاد لاحقاً
+    if(!updT||!u?.at||u.at<=t0) return;
+    clearInterval(updT); updT=null;
+    try{ await dataRefresh(); updBar(''); toast(`✅ اكتمل التحديث — اعتُمد ${u.weeks} أسبوع`); }
+    catch(e){ updBar('✅ اكتمل التحديث في السحابة، لكن لم تُعرض الأرقام الجديدة: '+e.message,true); }
+  },10000);
+};
+const BACKUP_COLS=['staff','weeks','apheresis','dammi','leaves','prelim','settings','reportStaff','reports','dsReports','qiCapa'];
+$('#backupBtn').onclick=async()=>{
+  if(!CLOUD){ toast('⚠️ لا اتصال بالسحابة'); return; }
+  toast('⏳ جارٍ تجهيز النسخة…');
+  try{
+    const data={}; // من السحابة مباشرة، وأي قسم يفشل يُلغي النسخة كلها بدل ملف ناقص
+    await Promise.all(BACKUP_COLS.map(async c=>{ const q=await db.fs.getDocs(db.fs.collection(db.d,c)); if(q.metadata.fromCache) throw new Error('انقطع الاتصال'); data[c]={}; q.forEach(x=>data[c][x.id]=x.data()); }));
+    const url=URL.createObjectURL(new Blob([JSON.stringify({site:'bb-weekly-schedule',at:new Date().toISOString(),data})],{type:'application/json'}));
+    const a=document.createElement('a'); a.href=url; a.download=`BB_Backup_${todayISO()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast(`💾 تم: ${Object.keys(data.weeks).length} أسبوع، ${Object.keys(data.leaves).length} إجازة، ${Object.keys(data.staff).length} موظف`);
+  }catch(e){ toast('⚠️ لم تُنشأ النسخة: '+(e.code||e.message)); }
+};
 
 UP_LOCAL=upLoadAll();
 

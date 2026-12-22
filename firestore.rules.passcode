@@ -1,0 +1,27 @@
+rules_version = '2';
+// رمز دخول الفريق: كل جهاز يكتب الرمز في access/{uid}، ويُقبل فقط إن طابق secret/team.code (لا يُقرأ من الموقع؛ يُعدَّل من Firebase Console).
+// تغيير الرمز يُلغي كل الأجهزة السابقة فوراً.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function teamCode() { return get(/databases/$(database)/documents/secret/team).data.code; }
+    function team() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/access/$(request.auth.uid)).data.code == teamCode();
+    }
+    function ours(c) {
+      return c in ['staff','weeks','apheresis','dammi','leaves','prelim','settings','reportStaff','reports','dsReports','qiCapa',
+                   'uploads','uploadChunks','uploadsTrash','uploadLog'];
+    }
+    match /access/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code == teamCode();
+    }
+    match /{col}/{rest=**} {
+      allow read, write: if ours(col) && team();
+      // مجموعات أخرى في نفس مشروع Firebase (ليست لهذا الموقع): كما كانت
+      allow read: if !ours(col) && !(col in ['secret','access']);
+      allow write: if !ours(col) && !(col in ['secret','access']) && request.auth != null;
+    }
+  }
+}
