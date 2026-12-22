@@ -1562,12 +1562,11 @@ async function weeksRefresh(ks){ // قبل الاعتماد/الاستيراد �
 // الكتابة في Firestore متاحة لكل من معه الرابط، فلا يُعرض منها HTML: رموز الوسوم وعلامة التنصيص تُستبدل بشبيهاتها عند القراءة.
 // تقارير Donors المحفوظة تحوي SVG وHTML من الموقع نفسه — يُحذف منها ما فيه سكربت فقط
 const TXT_MAP={'<':'‹','>':'›','"':'”'};
-// تقارير dsReports فيها أيقونات SVG ونص بسيط: قائمة سماح عبر محلّل المتصفح (مستند خامل لا يُنفَّذ) — بلا روابط ولا سكربت ولا أحداث.
+// أيقونات SVG في تقارير dsReports: قائمة سماح عبر محلّل المتصفح (مستند خامل لا يُنفَّذ) — بلا روابط ولا سكربت ولا أحداث.
 // الناتج يُعاد بناؤه من العناصر والخصائص المسموحة فقط (2026-12-22، بدل فلتر كلمات ممنوعة)
 const OK_TAGS=new Set('svg g defs path circle ellipse rect line polyline polygon text tspan lineargradient radialgradient stop clippath mask b i em strong small span div br sup sub bdi'.split(' '));
 const OK_ATTR=/^(class|dir|id|d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|fx|fy|dx|dy|points|width|height|viewbox|xmlns|transform|gradienttransform|gradientunits|clippathunits|offset|opacity|preserveaspectratio|aria-hidden|role|focusable|text-anchor|dominant-baseline|letter-spacing|(fill|stroke|stop|font|clip|paint)(-[a-z]+)*|mask|data-[a-z]+)$/i;
 function cleanHtml(x){
-  if(!x.includes('<')) return x.replace(/"/g,'”');
   const b=new DOMParser().parseFromString(x,'text/html').body;
   [...b.querySelectorAll('*')].forEach(e=>{
     if(!OK_TAGS.has(e.localName.toLowerCase())){ e.remove(); return; }
@@ -1575,10 +1574,12 @@ function cleanHtml(x){
   });
   return b.innerHTML;
 }
-function cleanDoc(x,html){
-  if(typeof x==='string') return html?cleanHtml(x):x.replace(/[<>"]/g,c=>TXT_MAP[c]);
-  if(Array.isArray(x)) return x.map(v=>cleanDoc(v,html));
-  if(x&&Object.getPrototypeOf(x)===Object.prototype) return Object.fromEntries(Object.entries(x).map(([k,v])=>[cleanDoc(k),cleanDoc(v,html)]));
+// html (dsReports فقط): الوسوم مسموحة حسب اسم الحقل لا حسب محتواه — icons (SVG) و dt (span/br)، ويُعرضان كمحتوى عنصر فقط لا داخل خاصية؛ كل ما عداهما نص
+const cleanTxt=x=>x.replace(/[<>"]/g,c=>TXT_MAP[c]);
+function cleanDoc(x,html,key){
+  if(typeof x==='string') return html&&(key==='icons'||key==='dt')?cleanHtml(x):cleanTxt(x);
+  if(Array.isArray(x)) return x.map(v=>cleanDoc(v,html,key));
+  if(x&&Object.getPrototypeOf(x)===Object.prototype) return Object.fromEntries(Object.entries(x).map(([k,v])=>[cleanDoc(k),cleanDoc(v,html,k)]));
   return x;
 }
 async function cloudGet(col,id){
