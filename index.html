@@ -102,10 +102,10 @@ input,select{font-family:inherit}
 .sh-title{background:var(--navy);color:#fff;font-family:Arial,sans-serif;font-weight:700;font-size:16px;text-align:center;padding:11px;letter-spacing:.3px;direction:ltr}
 .sh-sub{background:var(--amber);color:var(--ink);font-family:Arial,sans-serif;font-weight:700;font-size:13px;text-align:center;padding:8px;direction:ltr}
 /* أسماء وتواريخ إنجليزية داخل صفحة RTL — تُفرض LTR لمنع اختلاط اتجاه النص */
-.nm,.tagname,#weekPick,#resWeekPick,#apxPick,#apxBody input,#apxMonth,#apxSub{direction:ltr}
+.nm,.tagname,#resWeekPick,#apxPick,#apxBody input,#apxMonth,#apxSub{direction:ltr}
 .nm{text-align:right}
 .bidi-ltr{direction:ltr;unicode-bidi:embed}
-#weekPick,#resWeekPick,#apxPick{text-align:right}
+#resWeekPick,#apxPick{text-align:right}
 .wkband{background:var(--navy);color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 2px 8px rgba(27,58,107,.18)}
 .wkband .lb{font-size:11.5px;color:#bcd0ec;font-weight:700}
 .wkband .dt{font-family:Arial,sans-serif;direction:ltr;font-size:17px;font-weight:900;letter-spacing:.2px}
@@ -985,10 +985,12 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
     <div class="row">
       <div class="field"><label for="wFrom">من تاريخ</label><input type="date" class="inp" id="wFrom"></div>
       <div class="field"><label for="wTo">إلى تاريخ (٧ أيام)</label><input type="date" class="inp" id="wTo" readonly></div>
-      <div class="field"><label for="weekPick">الأسبوع المعروض</label><select class="inp" id="weekPick" style="min-width:230px"></select></div>
+      <div class="field"><label>التنقّل بين الأسابيع</label><div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="prevWeekBtn">→ الأسبوع السابق</button>
+        <button class="btn" id="nextWeekBtn">الأسبوع القادم ←</button></div></div>
       <div class="field"><label>الحالة</label><div id="wStatus"></div></div>
     </div>
-    <div class="hint">الأسبوع = ٧ أيام تبدأ من التاريخ المختار. اسم ملف الـPDF يُضبط تلقائياً بتاريخ الأسبوع. عند إنشاء أسبوع جديد يُنسخ توزيع آخر أسبوع تلقائياً — يكفي تعديل ما تغيّر بدل التعبئة من جديد. تأكد دائماً من الشريط الأزرق أعلاه قبل التعديل أو التصدير — هو الأسبوع الذي سيُحفظ فعلياً.</div>
+    <div class="hint">«الأسبوع القادم» يفتح الأسبوع التالي المحفوظ، وإن لم يوجد ينشئه بعد التأكيد. لفتح أسبوع قديم مباشرة استخدم «🗂️ الأرشيف». الأسبوع = ٧ أيام تبدأ من التاريخ المختار. اسم ملف الـPDF يُضبط تلقائياً بتاريخ الأسبوع. عند إنشاء أسبوع جديد يُنسخ توزيع آخر أسبوع تلقائياً — يكفي تعديل ما تغيّر بدل التعبئة من جديد. تأكد دائماً من الشريط الأزرق أعلاه قبل التعديل أو التصدير — هو الأسبوع الذي سيُحفظ فعلياً.</div>
     <div class="hint" id="leaveInfo" style="display:none"></div>
   </div>
   <div id="sheet">
@@ -1820,12 +1822,18 @@ $$('.navbtn').forEach(b=>b.onclick=()=>{
 /* ============ الجدول الأسبوعي ============ */
 function fillWeekPicks(){
   const ks=Object.keys(WEEKS).sort().reverse();
-  ['#weekPick','#resWeekPick'].forEach(sel=>{
-    $(sel).innerHTML=ks.map(k=>`<option value="${k}" ${k===curWeek?'selected':''}>${wkOpt(WEEKS[k])}</option>`).join('');
-  });
+  $('#resWeekPick').innerHTML=ks.map(k=>`<option value="${k}" ${k===curWeek?'selected':''}>${wkOpt(WEEKS[k])}</option>`).join('');
+  $('#prevWeekBtn').disabled=!ks.some(k=>k<curWeek);
 }
 const openWeek=k=>{ curWeek=k; fillWeekPicks(); renderSheet(); renderResults(); renderAlerts(); }; // الأسبوع الحالي واحد لكل الصفحات
-$('#weekPick').onchange=e=>openWeek(e.target.value);
+$('#prevWeekBtn').onclick=()=>{ const k=Object.keys(WEEKS).sort().filter(k=>k<curWeek).pop(); if(k) openWeek(k); };
+// التالي المحفوظ، وإلا إنشاء الأسبوع الذي يلي المعروض (بتأكيد createWeek)
+$('#nextWeekBtn').onclick=async e=>{
+  const b=e.currentTarget, w=WEEKS[curWeek]; if(!w) return;
+  const k=Object.keys(WEEKS).sort().find(k=>k>curWeek);
+  if(k){ openWeek(k); return; }
+  b.disabled=true; try{ await createWeek(addDays(w.dateTo,1)); }finally{ b.disabled=false; }
+};
 $('#resWeekPick').onchange=e=>openWeek(e.target.value);
 window.addEventListener('beforeunload',e=>{ if(DIRTY.size||dmPending.size){ dmFlush(); e.preventDefault(); e.returnValue=''; } });
 $('#wFrom').onchange=e=>{ if(!e.target.value)return; $('#wTo').value=addDays(e.target.value,6); };
@@ -2160,12 +2168,15 @@ $('#shareWaBtn').onclick=async()=>{
     await shareOrDownloadPdf($('#sheet'), `Weekly_Schedule_${w.label.replace(/ /g,'_')}`, `📅 جدول أسبوع ${w.label}\nCentral Blood Bank In Dammam`);
   }catch(e){ console.error(e); toast('تعذّر تجهيز ملف الـPDF'); }
 };
-$('#newWeekBtn').onclick=async()=>{
+$('#newWeekBtn').onclick=()=>{
   let f=$('#wFrom').value||todayISO();
   if(f===curWeek) f=addDays(Object.values(WEEKS).map(w=>w.dateTo).sort().pop(),1); // لم يُختر تاريخ جديد = الأسبوع التالي لآخر أسبوع محفوظ
+  return createWeek(f);
+};
+async function createWeek(f){
   const t=addDays(f,6), ov=!WEEKS[f]&&Object.values(WEEKS).find(w=>w.dateFrom<=t&&w.dateTo>=f);
   if(ov){ toast(`⛔ يتداخل مع أسبوع محفوظ (${wkOpt(ov)}) فتُحسب أيامه مرتين — اختر تاريخ بداية آخر`); return; }
-  if(WEEKS[f]){toast('هذا الأسبوع موجود مسبقاً — افتحه من «الأسبوع المعروض» أعلاه');return}
+  if(WEEKS[f]){toast('هذا الأسبوع موجود مسبقاً — افتحه بزرّي السابق/القادم أو من «🗂️ الأرشيف»');return}
   // تحقّق حيّ من السحابة (لا يكتفي بالنسخة المحلية المخزَّنة) لمنع إنشاء نسخة مكرّرة تمحو أسبوعاً محفوظاً
   // فعلياً إذا كانت هذه الجلسة مفتوحة منذ قبل إنشاء ذلك الأسبوع في جلسة أخرى.
   const existing=await cloudGet('weeks',f);
@@ -2181,7 +2192,7 @@ $('#newWeekBtn').onclick=async()=>{
     totals:{donors:0,rhNegative:0,apheresisDonors:0,workDays:5},status:'draft'};
   await cloudSet('weeks',f,WEEKS[f]); curWeek=f; fillWeekPicks(); renderSheet(); renderResults(); renderArchive();
   toast(prevKey?'تم إنشاء أسبوع جديد بنفس توزيع الأسبوع السابق — عدّل ما يلزم':'تم إنشاء أسبوع جديد');
-};
+}
 
 /* ============ تنبيهات التوازن ============ */
 function renderAlerts(){
