@@ -1121,8 +1121,9 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
     <div id="dsLog" class="hint"></div>
     <div class="row" id="dsFilter" style="display:none;margin-top:12px;align-items:flex-end">
       <div class="seg" id="dsModeSeg" role="tablist" aria-label="الفترة الزمنية">
-        <button data-m="all" class="on">كامل الملف</button><button data-m="week">أسبوعي</button><button data-m="month">شهري</button><button data-m="period">فترة محددة</button><button data-m="year">سنوي</button>
+        <button data-m="all" class="on">كامل الملف</button><button data-m="day">يومي</button><button data-m="week">أسبوعي</button><button data-m="month">شهري</button><button data-m="period">فترة محددة</button><button data-m="year">سنوي</button>
       </div>
+      <div class="field" id="dsDayCtl" style="display:none"><label for="dsDay">اليوم</label><input type="date" class="inp" id="dsDay"></div>
       <div class="field" id="dsWeekCtl" style="display:none"><label for="dsWeek">الأسبوع</label><select class="inp" id="dsWeek" style="min-width:230px"></select></div>
       <div class="field" id="dsMonthCtl" style="display:none"><label for="dsMonth">الشهر</label><select class="inp" id="dsMonth" style="min-width:150px"></select></div>
       <div class="row" id="dsPeriodCtl" style="display:none">
@@ -5253,11 +5254,16 @@ function dsFillFilter(){
   const ys=[]; for(let y=+DS.from.slice(0,4); y<=+DS.to.slice(0,4); y++) ys.push(y);
   $('#dsYear').innerHTML=ys.reverse().map(y=>`<option>${y}</option>`).join('');
   $('#dsFrom').value=DS.from; $('#dsTo').value=DS.to;
+  const dy=$('#dsDay'); dy.min=DS.from; dy.max=DS.to; dy.value=''; dsDayFix();
   dsRender();
 }
+// (2026-12-28، طلب حسن) فلتر يوم واحد: الافتراضي اليوم، أو آخر يوم في الملفات إن لم تصل إليه؛ تاريخ خارج الملفات يُعاد لأقرب يوم فيها
+function dsDayFix(){ const e=$('#dsDay'), v=e.value||todayISO(); e.value=v<DS.from?DS.from:v>DS.to?DS.to:v;
+  if(e.value!==v&&dsMode==='day') toast(`الملفات تغطي ${fmtDMY(DS.from)} – ${fmtDMY(DS.to)} فقط؛ عُرض أقرب يوم`); }
 function dsRange(){
   let r={from:DS.from,to:DS.to};
-  if(dsMode==='week'){ const s=$('#dsWeek').value; r={from:s,to:addDays(s,6)}; }
+  if(dsMode==='day'){ const d=$('#dsDay').value; r={from:d,to:d}; }
+  else if(dsMode==='week'){ const s=$('#dsWeek').value; r={from:s,to:addDays(s,6)}; }
   else if(dsMode==='period'){ let f=$('#dsFrom').value, t=$('#dsTo').value; if(f&&t){ if(f>t) [f,t]=[t,f]; r={from:f,to:t}; } }
   else if(dsMode==='month'){ const m=$('#dsMonth').value; r={from:m+'-01',to:m+'-'+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate()).padStart(2,'0')}; }
   else if(dsMode==='year'){ const y=$('#dsYear').value; r={from:`${y}-01-01`,to:`${y}-12-31`}; }
@@ -5275,6 +5281,7 @@ $('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('#dsSecChip
   if(c==='all') dsSecs=new Set(Object.keys(ISSUE_CATS));
   else if(dsSecs.has(c)){ if(dsSecs.size>1) dsSecs.delete(c); } else dsSecs.add(c); // تبقى جهة واحدة على الأقل
   dsRender(); });
+$('#dsDay').onchange=()=>{ if(!DS) return; dsDayFix(); dsRender(); };
 ['#dsWeek','#dsMonth','#dsFrom','#dsTo','#dsYear'].forEach(x=>$(x).onchange=()=>dsRender());
 // مؤشر الأكثر سحباً والأكياس المتلفة من «تقارير التبرعات»: ملفات تلك الصفحة المرفوعة في الجلسة (فلترة دقيقة بالفترة)،
 // وإلا أكبر تقرير محفوظ يقع بالكامل داخل الفترة (لا يُستخدم تقرير أوسع منها — سنة كاملة لعرض أسبوع أرقام مضلّلة)
@@ -5396,6 +5403,7 @@ function dsRender(){
   if(!DS) return;
   $$('#dsModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===dsMode));
   $$('#dsSiteChips .cmp-chip').forEach(b=>{ const on=dsSites.has(b.dataset.s); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('#dsDayCtl').style.display=dsMode==='day'?'':'none';
   $('#dsWeekCtl').style.display=dsMode==='week'?'':'none';
   $('#dsMonthCtl').style.display=dsMode==='month'?'':'none';
   $('#dsPeriodCtl').style.display=dsMode==='period'?'flex':'none';
@@ -5411,7 +5419,7 @@ function dsRender(){
   const W=DS.w.filter(r=>inR(r.d)&&whoOk(r.u)), Ws=W.filter(r=>siteOk(r.s)), don=Ws.filter(r=>r.t!=='SO'&&r.t!=='OT');
   const cnt=(a,fn)=>a.reduce((n,r)=>n+(fn(r)?1:0),0);
   const days=new Set(don.map(r=>r.d)).size;
-  let h=`<div class="alert info">الفترة: <b class="bidi-ltr">${fmtLbl(R.from,R.to)}</b> · نقطة السحب: <b>${siteLbl}</b>${byWho?` · موظفو السحب: <b dir="ltr">${dsWhoLbl()}</b>`:''}</div>`
+  let h=`<div class="alert info">الفترة: <b class="bidi-ltr">${R.from===R.to?fmtDMY(R.from):fmtLbl(R.from,R.to)}</b> · نقطة السحب: <b>${siteLbl}</b>${byWho?` · موظفو السحب: <b dir="ltr">${dsWhoLbl()}</b>`:''}</div>`
     +(byWho&&!u2s?`<div class="alert warn">⚠️ فلتر موظفي السحب يحتاج ملف <b>List of donations</b> من «📥 رفع الملفات». بدونه يُفلتر قسم Draws فقط، وتُعرض Donors والوحدات المستلمة والمحضّرة لكل الموظفين.</div>`:'')
     +(byWho?`<div class="hint">فلتر موظفي السحب يُطبَّق على Donors وDraws and Discarded Bags والوحدات المستلمة والمحضّرة (عبر رقم الكيس)، ولا يؤثر على Platelets وIssuing Units.</div>`:'');
   // ===== 1) المتبرعون =====
@@ -5690,7 +5698,7 @@ async function dsExportMx(key){
   window.print(); setTimeout(()=>document.title=o,700);
 }
 $('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('[data-mxp]'); if(b) dsExportMx(b.dataset.mxp); });
-const dsPer=R=>`${fmtDMY(R.from)} → ${fmtDMY(R.to)}`;
+const dsPer=R=>R.from===R.to?fmtDMY(R.from):`${fmtDMY(R.from)} → ${fmtDMY(R.to)}`;
 const dsFileName=R=>`Donors_Blood_Components_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
 function dsExportModel(){
   const R=dsRange(), allSites=dsSites.size===3;
