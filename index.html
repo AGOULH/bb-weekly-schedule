@@ -924,7 +924,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
     <button class="navbtn" data-pg="stats"><span class="ic" aria-hidden="true">📈</span> الإحصائيات والمقارنة</button>
     <button class="navbtn" data-pg="reports"><span class="ic" aria-hidden="true">📊</span> تقارير التبرعات</button>
     <button class="navbtn" data-pg="dash"><span class="ic" aria-hidden="true">🧪</span> Donors and Blood Components</button>
-    <button class="navbtn" data-pg="net"><span class="ic" aria-hidden="true">🌐</span> Blood Components — 4 Sites</button>
+    <button class="navbtn" data-pg="net"><span class="ic" aria-hidden="true">🌐</span> Eastern Region Blood Components Sites</button>
     <button class="navbtn" data-pg="compare"><span class="ic" aria-hidden="true">⚖️</span> مقارنة الفترات</button>
     <button class="navbtn" data-pg="apheresis"><span class="ic" aria-hidden="true">🩸</span> جدول الصفائح</button>
     <button class="navbtn" data-pg="dammi"><span class="ic" aria-hidden="true">🏥</span> جدول مركز دمي</button>
@@ -1157,7 +1157,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
 <!-- ============ 🌐 الجهات الأربع (2026-12-30، طلب حسن) ============ -->
 <section class="page" id="pg-net">
   <div class="pghead noprint">
-    <div><h2 tabindex="-1">Donors and Blood Components — Four Sites</h2><p>2001 الدمام · 2011 الجبيل · 2012 الخفجي · 2013 القطيف — من بداية 2024، لكل الموظفين بلا أسماء</p></div>
+    <div><h2 tabindex="-1">Eastern Region Blood Components Sites</h2><p>2001 الدمام · 2011 الجبيل · 2012 الخفجي · 2013 القطيف — من بداية 2024، لكل الموظفين بلا أسماء</p></div>
     <div class="row"><button class="btn ghost sm" id="ntPdfBtn">🖨️ تصدير PDF</button><button class="btn ghost sm" id="ntPdfPlainBtn" title="نفس التقرير بخلفية بيضاء (توفير الحبر)">🖨️ نسخة ورقية</button><button class="btn ghost sm" id="ntPptBtn">📊 PowerPoint</button></div>
   </div>
   <div class="card noprint">
@@ -5769,7 +5769,7 @@ const dsTone=cls=>/ds-bad/.test(cls)?'bad':/\bneg\b/.test(cls)?'neg':/\ba\b/.tes
 function dsPrintHead(M){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
   return `<div class="dsp-head" dir="ltr">${lg?`<div class="dsp-logo">${lg}</div>`:''}
-    <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Donors and Blood Components Report${M.net?' · Blood Bank Sites':''}</div></div>
+    <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">${M.net?NT_NAME:'Donors and Blood Components'} Report</div></div>
     <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">${M.siteLb||'Collection sites'}: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
 }
 function dsPrintSec(s){
@@ -5829,7 +5829,7 @@ async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واح�
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
   dsFitPages();
   dspPrintOn('ds-printing');
-  const o=document.title; document.title=(M.net?'Four_Sites_':'')+dsFileName(M.R)+(plain?'_print':'');
+  const o=document.title; document.title=(M.net?dsFileName(M.R).replace('Donors_Blood_Components',NT_NAME.replace(/ /g,'_')):dsFileName(M.R))+(plain?'_print':'');
   window.print(); setTimeout(()=>document.title=o,700);
 }
 // (2026-11-30، طلب حسن — التقرير مقصوص في Safari) Safari يتجاهل الصفحة المسمّاة @page dsp فيطبّق هوامش @page العامة (10mm) على ورقة 297mm:
@@ -5919,7 +5919,7 @@ async function dsExportPptx(saved){
   P.defineSlideMaster({title:'DS',background:{color:BG},objects:[
     {rect:{x:MX,y:PH-0.47,w:PW-2*MX,h:0.012,fill:{color:ACC,transparency:70},line:{color:ACC,transparency:70}}},
     {text:{text:'DONE BY : HASAN ALAGOUL',options:{x:MX,y:PH-0.43,w:5,h:0.3,align:'left',fontSize:9,bold:true,color:ACC,fontFace:'Arial',charSpacing:2,margin:0}}},
-    {text:{text:`Donors and Blood Components Report · ${dsPer(M.R)}${QD?` · ${QD.no} v${QD.ver}`:''}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
+    {text:{text:`${M.net?NT_NAME:'Donors and Blood Components'} Report · ${dsPer(M.R)}${QD?` · ${QD.no} v${QD.ver}`:''}`,options:{x:PW-MX-5,y:PH-0.43,w:5,h:0.3,align:'right',fontSize:8,color:MUT,fontFace:'Arial',margin:0}}}]});
   const addSl=()=>P.addSlide({masterName:'DS'});
   const head=sl=>{ // رأس كل شريحة: الشعار + الاسم بالعربي والإنجليزي + الفترة
     const lh=0.72; let x=MX;
@@ -5929,7 +5929,7 @@ async function dsExportPptx(saved){
     if(x>MX) sl.addShape(P.ShapeType.line,{x:dx,y:0.28,w:0,h:0.64,line:{color:ACC,width:0.75,transparency:65}});
     sl.addText('بنك الدم المركزي بالدمام',{x:tx,y:0.2,w:5.2,h:0.34,fontSize:16,bold:true,color:INK,fontFace:'Arial',lang:'ar-SA',align:'left',margin:0});
     sl.addText('Dammam Central Blood Bank',{x:tx,y:0.55,w:5.2,h:0.24,fontSize:11.5,bold:true,color:ACC,fontFace:'Arial',margin:0});
-    sl.addText('DONORS AND BLOOD COMPONENTS REPORT',{x:tx,y:0.79,w:5.2,h:0.2,fontSize:7.5,bold:true,color:MUT,fontFace:'Arial',charSpacing:2,margin:0});
+    sl.addText(`${M.net?NT_NAME:'Donors and Blood Components'} Report`.toUpperCase(),{x:tx,y:0.79,w:5.2,h:0.2,fontSize:7.5,bold:true,color:MUT,fontFace:'Arial',charSpacing:2,margin:0});
     sl.addText([{text:'PERIOD',options:{fontSize:7.5,bold:true,color:MUT,charSpacing:2}},{text:' · الفترة',options:{fontSize:7.5,bold:true,color:MUT,breakLine:true}},{text:dsPer(M.R),options:{fontSize:14,bold:true,color:INK,breakLine:true}},{text:`${M.siteLb||'Collection sites'}: ${M.site}`,options:{fontSize:7.5,bold:true,color:MUT}}],
       {x:PW-MX-3.6,y:0.24,w:3.6,h:0.74,align:'right',fontFace:'Arial',margin:0});
     sl.addShape(P.ShapeType.rect,{x:MX,y:1.1,w:(PW-2*MX)*0.55,h:0.015,fill:{color:ACC},line:{color:ACC}});
@@ -6011,7 +6011,7 @@ async function dsExportPptx(saved){
       {x:MX,y,colW:[3.6,...Array(hd.length-1).fill(W)],rowH:Math.min(0.24,(BOT-y)/rows),fontSize:rows>30?7:8,fontFace:'Arial',border:{type:'solid',pt:0.5,color:LINE}});
   }
   if(QD) qiPptxSlide(P,()=>{ const sl=addSl(); head(sl); return sl; },1.3,QD,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M),'',{acc:ACC,ink:INK,mut:MUT,line:LINE,thead:THEAD});
-  await P.writeFile({fileName:(M.net?'Four_Sites_':'')+dsFileName(M.R)+'.pptx'});
+  await P.writeFile({fileName:(M.net?dsFileName(M.R).replace('Donors_Blood_Components',NT_NAME.replace(/ /g,'_')):dsFileName(M.R))+'.pptx'});
 }
 /* 💾 (2026-10-13، طلب حسن) تقارير Donors and Blood Components المحفوظة: نموذج التصدير نفسه (البطاقات الظاهرة + Draws) في Firestore
    dsReports/{من_إلى_النقاط} — الأيقونات (SVG) تُخزَّن مرة واحدة في icons ويشير لها كل بطاقة برقمها */
@@ -6967,7 +6967,8 @@ $('#cpPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('cpStdP
 $('#cpPdfPlainBtn').onclick=()=>cpExportPdf(true);
 $('#cpPptBtn').onclick=()=>cpExportPptx().catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); });
 
-/* ============ 🌐 الجهات الأربع — Donors and Blood Components (2026-12-30، طلب حسن) ============ */
+/* ============ 🌐 الجهات الأربع (2026-12-30، طلب حسن) ============ */
+const NT_NAME='Eastern Region Blood Components Sites'; // اسم الصفحة في التقرير واسم الملف
 // بنوك الدم الأربعة (2001/2011/2012/2013) من بداية 2024 لكل الموظفين بلا أسماء. لا تُخزَّن ملفات خام: bb-update يمرّر ملفات كل جهة/سنة إلى #ntInput،
 // فتُحوَّل هنا (بنفس محللات صفحة Donors) إلى أعداد يومية تُحفظ في siteStats/{site}_{year} — أعداد فقط بلا أي بيانات متبرع أو موظف أو رقم كيس.
 const NT_SITES={2001:{lb:'Dammam Central Blood Bank',sh:'Dammam',col:'#1B3A6B'},2011:{lb:'Jubail General Hospital',sh:'Jubail',col:'#0D7377'},
