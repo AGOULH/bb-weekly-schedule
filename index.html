@@ -630,11 +630,11 @@ body.rep-printing tr{page-break-inside:avoid;break-inside:avoid}
   .cp-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.cp-nav button{flex:none}
 }
 @media(prefers-reduced-motion:reduce){.cp-swap,.cp-fold .cp-svg{transition:none}}
-.upstat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
-.upstat .chip{font-size:11.5px;padding:4px 10px;border-radius:20px;background:#EEF3F8;color:var(--muted);font-weight:700;font-family:Arial}
-.upstat .chip.ok{background:#dff3e6;color:#15693f}
-.upstat .chip.warn{background:#FFF3D6;color:#8A5A00}
-.upstat .chip.bad{background:#FBE3E2;color:var(--bad)}
+.upstat,.ntstat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+:is(.upstat,.ntstat) .chip{font-size:11.5px;padding:4px 10px;border-radius:20px;background:#EEF3F8;color:var(--muted);font-weight:700;font-family:Arial}
+:is(.upstat,.ntstat) .chip.ok{background:#dff3e6;color:#15693f}
+:is(.upstat,.ntstat) .chip.warn{background:#FFF3D6;color:#8A5A00}
+:is(.upstat,.ntstat) .chip.bad{background:#FBE3E2;color:var(--bad)}
 .upsrc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;margin-bottom:4px;font-size:13px}
 .upwarn{flex-basis:100%;font-size:12px;line-height:1.7;padding:8px 12px;border-radius:10px;background:#FFF6E5;color:#6B4600;border-inline-start:4px solid var(--amber);margin:4px 0}
 .upwarn.bad{background:#FDECEB;color:#7A1C19;border-inline-start-color:var(--bad)}
@@ -742,7 +742,10 @@ table.rk .ds-on,table.rk tr.ds-on td{background:var(--row-a);font-weight:800}
 .ds-det{margin-top:14px}.ds-det summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;padding:6px 0}
 .ds-ltr table.rk td.nm{text-align:left}
 .kpi.ds-bad{border-top-color:var(--bad)}.kpi.ds-bad .vl{color:var(--bad)}
-#dashOut .kpis{grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+#dashOut .kpis,#ntOut .kpis{grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+table.rk.nt-tb td,table.rk.nt-tb th{text-align:center;font-variant-numeric:tabular-nums}table.rk.nt-tb .nm{text-align:left;padding-left:14px}table.rk.nt-tb td.tc{font-weight:900;color:var(--navy);background:#F1F5FA}
+table.rk.nt-tb tr.g td{background:#DDEFEC;color:var(--teal);font-weight:900;text-align:left}
+.dsp-tbl.dsp-nt{width:100%}.dsp-tbl.dsp-nt td.nm,.dsp-tbl.dsp-nt th.nm{text-align:left;padding-left:8px}.dsp-tbl.dsp-nt td.tc{font-weight:900}.dsp-tbl.dsp-nt tr.g td{background:rgba(142,42,67,.12);color:#8E2A43;font-weight:900;text-align:left}
 .kpi:has(>.kic.mf){grid-template-columns:minmax(0,1fr) 112px}
 .kpi>.kic.mf{width:112px;height:auto;min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px}
 .kic.mf .r{display:flex;align-items:center;gap:8px;direction:ltr}.kic.mf svg{width:28px;height:28px;flex:none}
@@ -879,7 +882,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
 .dsp-tbl.cpp-t th.a{background:#7A6B73}
 .dsp-tblw{flex:1;min-width:0}.dsp-tblw h5{font:900 10px Arial;letter-spacing:.12em;text-transform:uppercase;color:var(--s,var(--acc));margin:0 0 4px}
 @media print{
-  body.ds-printing #pg-dash>*:not(#dsPrint){display:none!important}
+  body.ds-printing :is(#pg-dash,#pg-net)>*:not(#dsPrint){display:none!important}
   body.cp-printing #pg-compare>*:not(#cpPrint){display:none!important}
   body.cp-printing #cpPrint{display:block!important}
   body.cp-printing #main{padding:0!important;margin:0!important}
@@ -921,6 +924,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
     <button class="navbtn" data-pg="stats"><span class="ic" aria-hidden="true">📈</span> الإحصائيات والمقارنة</button>
     <button class="navbtn" data-pg="reports"><span class="ic" aria-hidden="true">📊</span> تقارير التبرعات</button>
     <button class="navbtn" data-pg="dash"><span class="ic" aria-hidden="true">🧪</span> Donors and Blood Components</button>
+    <button class="navbtn" data-pg="net"><span class="ic" aria-hidden="true">🌐</span> Blood Components — 4 Sites</button>
     <button class="navbtn" data-pg="compare"><span class="ic" aria-hidden="true">⚖️</span> مقارنة الفترات</button>
     <button class="navbtn" data-pg="apheresis"><span class="ic" aria-hidden="true">🩸</span> جدول الصفائح</button>
     <button class="navbtn" data-pg="dammi"><span class="ic" aria-hidden="true">🏥</span> جدول مركز دمي</button>
@@ -1148,6 +1152,29 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
     <div style="overflow-x:auto"><table class="rk"><thead><tr><th>الفترة</th><th>نقاط السحب</th><th>البطاقات</th><th>حُفظ</th><th>إجراء</th></tr></thead><tbody id="dsSavedBody"></tbody></table></div>
   </div>
   <div id="dsPrint"></div>
+</section>
+
+<!-- ============ 🌐 الجهات الأربع (2026-12-30، طلب حسن) ============ -->
+<section class="page" id="pg-net">
+  <div class="pghead noprint">
+    <div><h2 tabindex="-1">Donors and Blood Components — Four Sites</h2><p>2001 الدمام · 2011 الجبيل · 2012 الخفجي · 2013 القطيف — من بداية 2024، لكل الموظفين بلا أسماء</p></div>
+    <div class="row"><button class="btn ghost sm" id="ntPdfBtn">🖨️ تصدير PDF</button><button class="btn ghost sm" id="ntPdfPlainBtn" title="نفس التقرير بخلفية بيضاء (توفير الحبر)">🖨️ نسخة ورقية</button><button class="btn ghost sm" id="ntPptBtn">📊 PowerPoint</button></div>
+  </div>
+  <div class="card noprint">
+    <div id="ntCov" class="hint"></div>
+    <div class="row" id="ntFilter" style="display:none;margin-top:10px;align-items:flex-end">
+      <div class="seg" id="ntModeSeg" role="tablist" aria-label="الفترة الزمنية"><button data-m="all">من 2024</button><button data-m="year" class="on">سنوي</button><button data-m="month">شهري</button><button data-m="day">يومي</button><button data-m="period">فترة محددة</button></div>
+      <div class="field" id="ntYearCtl"><label for="ntYear">السنة</label><select class="inp" id="ntYear" style="min-width:110px"></select></div>
+      <div class="field" id="ntMonthCtl" style="display:none"><label for="ntMonth">الشهر</label><select class="inp" id="ntMonth" style="min-width:150px"></select></div>
+      <div class="field" id="ntDayCtl" style="display:none"><label for="ntDay">اليوم</label><input type="date" class="inp" id="ntDay"></div>
+      <div id="ntPeriodCtl" style="display:none"><div class="row"><div class="field"><label for="ntFrom">من</label><input type="date" class="inp" id="ntFrom"></div><div class="field"><label for="ntTo">إلى</label><input type="date" class="inp" id="ntTo"></div></div></div>
+      <div class="field"><label>الجهات (اختر واحدة أو أكثر)</label><div class="cmp-chips" id="ntSiteChips" style="margin:0"></div></div>
+      <div class="field"><label>الأقسام الظاهرة (والتي تدخل PDF / PowerPoint)</label><div class="cmp-chips" id="ntSecChips" style="margin:0"></div></div>
+    </div>
+    <input type="file" id="ntInput" multiple hidden aria-label="ملفات الجهات الأربع (يستخدمها التحديث التلقائي)">
+    <div id="ntLog" class="hint" aria-live="polite"></div>
+  </div>
+  <div id="ntOut"></div>
 </section>
 
 <!-- ============ ⚖️ مقارنة الفترات (2026-10-28، طلب حسن) ============ -->
@@ -1818,6 +1845,7 @@ $$('.navbtn').forEach(b=>b.onclick=()=>{
   if(b.dataset.pg==='schedule'&&WEEKS[curWeek]){ fillWeekPicks(); renderSheet(); renderAlerts(); }
   if(b.dataset.pg==='results'&&WEEKS[curWeek]){ fillWeekPicks(); renderResults(); }
   if(b.dataset.pg==='stats'&&!$('#statsOut').innerHTML&&Object.keys(WEEKS).length) $('[data-range="12"]').click();
+  if(b.dataset.pg==='dash') $('#pg-dash').append($('#dsPrint')); // حاوية الطباعة مشتركة مع صفحة الجهات الأربع (ntOpen)
   if(b.dataset.pg==='dammi') renderDammi(); // يلتقط أي موظفين/إجازات/جداول أسبوعية جديدة
   upAutoRun(b.dataset.pg); // الصفحات التي تقرأ ملفات «📥 رفع الملفات» تُحسب تلقائياً عند فتحها إن تغيّرت الملفات
 });
@@ -5741,7 +5769,7 @@ const dsTone=cls=>/ds-bad/.test(cls)?'bad':/\bneg\b/.test(cls)?'neg':/\ba\b/.tes
 function dsPrintHead(M){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
   return `<div class="dsp-head" dir="ltr">${lg?`<div class="dsp-logo">${lg}</div>`:''}
-    <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Donors and Blood Components Report</div></div>
+    <div class="dsp-tt${lg?'':' nolg'}"><div class="ar">بنك الدم المركزي بالدمام</div><div class="en">Dammam Central Blood Bank</div><div class="sub">Donors and Blood Components Report${M.net?' · Blood Bank Sites':''}</div></div>
     <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">${M.siteLb||'Collection sites'}: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
 }
 function dsPrintSec(s){
@@ -5784,14 +5812,15 @@ async function dsReady(act,only){
 }
 async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واحد (زر «طباعة القسم») بدل اختيار «أقسام التقرير»
   if(!saved&&!await dsReady('تصدير',only)) return;
-  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:only?M0.secs.filter(s=>dsSecKey(s.title)===only):dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
-  if(repStd) await qiCfgLoad(); M.D=qiDocFor('DBC',M.R.from,M.R.to); // (2026-12-11) معيار الاعتماد: صفحة بيانات الوثيقة والاعتماد
+  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:M0.net?M0.secs:only?M0.secs.filter(s=>dsSecKey(s.title)===only):dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
+  if(repStd) await qiCfgLoad(); M.D=M.net?null:qiDocFor('DBC',M.R.from,M.R.to); // (2026-12-11) معيار الاعتماد: صفحة بيانات الوثيقة والاعتماد
   if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
   // (2026-10-13، طلب حسن) ثلاث صفحات: Donors + Received، ثم Platelets + Issuing، ثم Draws
   const sheets=dsPageGroups(main).map(g=>[dsPrintHead(M),...g.map(dsPrintSec)].join('')), today=fmtDMY(todayISO());
   if(dr) sheets.push(dsPrintHead(M)+dsPrintSec(dsPrintEn(dr))+dsDrawsTable(DRW));
-  const drI=dr?sheets.length-1:-1;
+  if(M.net) sheets.push(dsPrintHead(M)+`<div class="dsp-sec s-don" dir="ltr"><div class="dsp-st">Sites Overview</div>${ntTbl(M.net,true)}</div>`); // (2026-12-30) جدول الجهات
+  const drI=dr||M.net?sheets.length-1:-1;
   if(M.D) sheets.push(dsPrintHead(M)+qiDspSheet(M.D,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M)));
   $('#dsPrint').classList.toggle('dsp-plain',!!plain);
   $('#dsPrint').innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${i===drI?' dsp-draws':M.D&&i===sheets.length-1?'':' dsp-fill'}"><div class="dsp-body">${b}</div>
@@ -5800,7 +5829,7 @@ async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واح�
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
   dsFitPages();
   dspPrintOn('ds-printing');
-  const o=document.title; document.title=dsFileName(M.R)+(plain?'_print':'');
+  const o=document.title; document.title=(M.net?'Four_Sites_':'')+dsFileName(M.R)+(plain?'_print':'');
   window.print(); setTimeout(()=>document.title=o,700);
 }
 // (2026-11-30، طلب حسن — التقرير مقصوص في Safari) Safari يتجاهل الصفحة المسمّاة @page dsp فيطبّق هوامش @page العامة (10mm) على ورقة 297mm:
@@ -5874,9 +5903,9 @@ async function dsSvgPng(svg,hPx){
 }
 async function dsExportPptx(saved){
   if(!saved&&!await dsReady('تصدير')) return;
-  const M=saved?{...saved.M}:dsExportModel(), DRW=saved?saved.draws:(DS_DRAWS||[]); M.secs=dsXPick(M.secs); if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
+  const M=saved?{...saved.M}:dsExportModel(), DRW=saved?saved.draws:(DS_DRAWS||[]); if(!M.net) M.secs=dsXPick(M.secs); if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
   M.secs=M.secs.map(dsPrintEn);
-  if(repStd) await qiCfgLoad(); const QD=qiDocFor('DBC',M.R.from,M.R.to);
+  if(repStd) await qiCfgLoad(); const QD=M.net?null:qiDocFor('DBC',M.R.from,M.R.to);
   toast('⏳ جاري تجهيز PowerPoint…');
   // نفس هوية الـ PDF المطبوع: خلفية وردية هادئة، حبر بنفسجي داكن، ولون واحد لكل قسم (طلب حسن 2026-10-12)
   const ACC='8E2A43',INK='2B2231',MUT='6B5A63',LINE='E6D4DA',BG='F2E6E9',BAD='B3261E',THEAD='4A2A3C',NEG='9A6714';
@@ -5901,7 +5930,7 @@ async function dsExportPptx(saved){
     sl.addText('بنك الدم المركزي بالدمام',{x:tx,y:0.2,w:5.2,h:0.34,fontSize:16,bold:true,color:INK,fontFace:'Arial',lang:'ar-SA',align:'left',margin:0});
     sl.addText('Dammam Central Blood Bank',{x:tx,y:0.55,w:5.2,h:0.24,fontSize:11.5,bold:true,color:ACC,fontFace:'Arial',margin:0});
     sl.addText('DONORS AND BLOOD COMPONENTS REPORT',{x:tx,y:0.79,w:5.2,h:0.2,fontSize:7.5,bold:true,color:MUT,fontFace:'Arial',charSpacing:2,margin:0});
-    sl.addText([{text:'PERIOD',options:{fontSize:7.5,bold:true,color:MUT,charSpacing:2}},{text:' · الفترة',options:{fontSize:7.5,bold:true,color:MUT,breakLine:true}},{text:dsPer(M.R),options:{fontSize:14,bold:true,color:INK,breakLine:true}},{text:`Collection sites: ${M.site}`,options:{fontSize:7.5,bold:true,color:MUT}}],
+    sl.addText([{text:'PERIOD',options:{fontSize:7.5,bold:true,color:MUT,charSpacing:2}},{text:' · الفترة',options:{fontSize:7.5,bold:true,color:MUT,breakLine:true}},{text:dsPer(M.R),options:{fontSize:14,bold:true,color:INK,breakLine:true}},{text:`${M.siteLb||'Collection sites'}: ${M.site}`,options:{fontSize:7.5,bold:true,color:MUT}}],
       {x:PW-MX-3.6,y:0.24,w:3.6,h:0.74,align:'right',fontFace:'Arial',margin:0});
     sl.addShape(P.ShapeType.rect,{x:MX,y:1.1,w:(PW-2*MX)*0.55,h:0.015,fill:{color:ACC},line:{color:ACC}});
     sl.addShape(P.ShapeType.rect,{x:MX+(PW-2*MX)*0.55,y:1.1,w:(PW-2*MX)*0.45,h:0.015,fill:{color:ACC,transparency:80},line:{color:ACC,transparency:80}});
@@ -5975,8 +6004,14 @@ async function dsExportPptx(saved){
       d.sl.addTable([hdr,...list.slice(h).map((x,i)=>row(x,h+i))],{...topt,x:MX+5.2}); }
     else d.sl.addTable([hdr,...list.map(row)],{...topt,x:MX,autoPage:true,autoPageRepeatHeader:true,autoPageSlideStartY:1.3,masterName:'DS',margin:[0.3,0.45,0.6,0.45]});
   }
+  if(M.net){ // (2026-12-30) جدول الجهات
+    const N=M.net, sl=addSl(), y=secTitle(sl,{title:'Sites Overview'},head(sl)), nC=N.ids.length, one=nC===1, W=(PW-2*MX-3.6)/(one?1:nC+1), o=(b,al)=>({margin:[0.02,0.06,0.02,0.06],bold:b,align:al||'center'});
+    const hd=['Indicator',...N.ids.map(s=>`${s} ${NT_SITES[s].sh}`),...(one?[]:['Total'])].map((t,i)=>({text:t,options:{...o(true,i?'center':'left'),color:'FFFFFF',fill:{color:THEAD}}})), rows=N.tbl.reduce((t,g)=>t+1+g.rows.length,1);
+    sl.addTable([hd,...N.tbl.flatMap(g=>[[{text:g.title,options:{...o(true,'left'),colspan:hd.length,color:ACC,fill:{color:'EBD5DB'}}}],...g.rows.map(r=>(one?r.slice(0,2):r).map((t,i)=>({text:t,options:{...o(!i||(!one&&i===nC+1),i?'center':'left'),color:INK,fill:{color:'FBF6F8'}}})))])],
+      {x:MX,y,colW:[3.6,...Array(hd.length-1).fill(W)],rowH:Math.min(0.24,(BOT-y)/rows),fontSize:rows>30?7:8,fontFace:'Arial',border:{type:'solid',pt:0.5,color:LINE}});
+  }
   if(QD) qiPptxSlide(P,()=>{ const sl=addSl(); head(sl); return sl; },1.3,QD,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M),'',{acc:ACC,ink:INK,mut:MUT,line:LINE,thead:THEAD});
-  await P.writeFile({fileName:dsFileName(M.R)+'.pptx'});
+  await P.writeFile({fileName:(M.net?'Four_Sites_':'')+dsFileName(M.R)+'.pptx'});
 }
 /* 💾 (2026-10-13، طلب حسن) تقارير Donors and Blood Components المحفوظة: نموذج التصدير نفسه (البطاقات الظاهرة + Draws) في Firestore
    dsReports/{من_إلى_النقاط} — الأيقونات (SVG) تُخزَّن مرة واحدة في icons ويشير لها كل بطاقة برقمها */
@@ -6327,6 +6362,7 @@ async function upAutoRunNow(pg){
     if(upFile('donations')||upFile('wateen')||upProdFiles().length) $('#impReadBtn').onclick(); else { IMP_STAGE=null; $('#impPreview').innerHTML=''; } }
   if((pg==='reports'||pg==='dash')&&stale('reports')){ seen('reports'); await repAnalyze(true); delete UP_SEEN.dash; } // مؤشر الأكثر سحباً في لوحة المتبرعين يحتاجه
   if(pg==='dash'&&stale('dash')){ seen('dash'); await dsLoad(); }
+  if(pg==='net') await ntOpen();
   if(pg==='compare'&&stale('compare')){ seen('compare'); cpInit(); }
 }
 const upDropEl=$('#upDrop');
@@ -6931,6 +6967,210 @@ $('#cpPdfBtn').parentElement.insertAdjacentHTML('afterend',qiStdPickHtml('cpStdP
 $('#cpPdfPlainBtn').onclick=()=>cpExportPdf(true);
 $('#cpPptBtn').onclick=()=>cpExportPptx().catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); });
 
+/* ============ 🌐 الجهات الأربع — Donors and Blood Components (2026-12-30، طلب حسن) ============ */
+// بنوك الدم الأربعة (2001/2011/2012/2013) من بداية 2024 لكل الموظفين بلا أسماء. لا تُخزَّن ملفات خام: bb-update يمرّر ملفات كل جهة/سنة إلى #ntInput،
+// فتُحوَّل هنا (بنفس محللات صفحة Donors) إلى أعداد يومية تُحفظ في siteStats/{site}_{year} — أعداد فقط بلا أي بيانات متبرع أو موظف أو رقم كيس.
+const NT_SITES={2001:{lb:'Dammam Central Blood Bank',sh:'Dammam',col:'#1B3A6B'},2011:{lb:'Jubail General Hospital',sh:'Jubail',col:'#0D7377'},
+  2012:{lb:'Khafji General Hospital',sh:'Khafji',col:'#C8860A'},2013:{lb:'Qatif Central Hospital',sh:'Qatif',col:'#8E2A43'}}, NT_IDS=Object.keys(NT_SITES);
+const NT_LINK=`-01-15`; // عمليات أول 15 يوماً من السنة التالية (ملف _next) تُنسب لتبرعات آخر السنة
+let NT=null, ntMode='year', ntSel=new Set(NT_IDS), ntOff=new Set(LS.get('bb_nt_off',[])), ntChart=null, NT_M=null;
+const NT_SECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['plt','Platelets'],['iss','Issuing Units']];
+
+/* ---- البناء والحفظ ---- */
+async function ntRows(files){ const out=[]; for(const f of files||[]) for(const r of await dsFileRows(f)) out.push(r); return out; } // الرئيسي أولاً؛ سطر رأس الملف الثاني بلا تاريخ فيُتجاهل
+async function ntBuild(site,year,F){
+  const Y=String(year), inY=d=>d.slice(0,4)===Y, days={}, add=(d,k)=>{ const o=days[d]=days[d]||{}; o[k]=(o[k]||0)+1; }, cn={};
+  const need=(x,n)=>{ if(!x) throw new Error(`تنسيق ${n} غير معروف`); return x; };
+  const w=need(dsParseWateen(await ntRows(F.wat)),'Wateen report'), don=need(parseDonationsRows(await ntRows(F.don)),'List of donations');
+  const dis=need(parseDiscardedRows(await ntRows(F.dis)),'Discarded products'), iss=need(dsParseIssue(await ntRows(F.iss)),'Delivered to outside');
+  const ops=need(dsParseOps(await ntRows(F.ops)),'List of Operations');
+  const um={}; w.forEach(r=>{ if(r.u) um[r.u]=r; });
+  w.forEach(r=>{ if(!inY(r.d)) return; if(r.t==='SO'||r.t==='OT'){ add(r.d,r.t); return; }
+    add(r.d,r.t); add(r.d,(r.f?'f':'m')+(r.sa?'S':'N')); if(r.neg) add(r.d,'neg'); add(r.d,'a'+dsAboKey(r.abo)); });
+  const dm={}; don.forEach(r=>{ if(r.unit) dm[r.unit]=r; if(inY(r.date)){ add(r.date,'dr'); if(r.f) add(r.date,'drF'); } });
+  // المتلف: كل الأسباب = daAll؛ أسباب السحب الستة المطابقة لسحب من نفس الجهة = dt (نفس تعريف صفحة Donors)
+  dis.forEach(r=>{ if(!inY(r.date)) return; add(r.date,'da'); const x=dm[r.unit]; if(!x||!x.staffId||!TRACKED_DISCARD_CODES.includes(r.code)) return;
+    add(r.date,'dt'); if(x.f) add(r.date,'dtF'); const g=dsAboKey(r.abo); if(g.endsWith('-')) add(r.date,'dtN'); });
+  // الاستلام والتحضير بتاريخ التبرع (من Wateen) وإلا بتاريخ العملية — وكل وحدة في سنة واحدة فقط
+  const dayOf=r=>{ const x=um[r.u]; if(x&&inY(x.d)) return x.d; if(!inY(r.d)) return null; return x&&+Y>ARC_FIRST&&x.d<`${Y}-01-01`&&r.d<=Y+NT_LINK?null:r.d; };
+  ops.rec.forEach(r=>{ const d=dayOf(r); if(!d) return; add(d,'r'+r.k); if(r.k!=='WB') return; add(d,'w_'+r.st); const x=um[r.u]; if(r.st==='disc'&&x) add(d,x.f?'w_dF':'w_dM'); });
+  ops.prep.forEach(r=>{ const d=dayOf(r); if(d) add(d,'p'+r.k); });
+  ops.pool.forEach(r=>{ if(!inY(r.d)) return; add(r.d,'k_'+r.k); if(r.k==='out') add(r.d,'q'+dsAboKey(r.a)); });
+  ops.tre.forEach(r=>{ if(inY(r.d)) add(r.d,'t'+r.k); });
+  iss.forEach(r=>{ if(!inY(r.d)) return; add(r.d,`x${r.p}|${r.c}`); add(r.d,`y${r.p}|${r.abo}`); if(r.cn) cn[r.c]=r.cn; });
+  return {days,cn};
+}
+// أسماء الملفات من bb-update: NET_{site}_{year}_{don|wat|ops|dis|iss}[_prev|_next].xls — والجهة تُتحقق من رأس الملف نفسه
+async function ntStore(files){
+  const lg=$('#ntLog'), out=[], G={}; let ok=0, bad=0; lg.dataset.state='busy';
+  for(const f of files){ const m=/^NET_(\d{4})_(\d{4})_(don|wat|ops|dis|iss)(_prev|_next)?\.xls$/.exec(f.name);
+    if(!m||!NT_SITES[m[1]]){ out.push(`⚠️ ${dsEsc(f.name)}: اسم ملف غير معروف`); bad++; continue; }
+    const g=G[m[1]+'_'+m[2]]=G[m[1]+'_'+m[2]]||{}; g[m[3]]=g[m[3]]||[]; m[4]?g[m[3]].push(f):g[m[3]].unshift(f); }
+  if(!NT) await ntLoad();
+  for(const [id,F] of Object.entries(G)){
+    const [site,year]=id.split('_'), nm=`${site} · ${year}`; lg.textContent=`⏳ ${nm}: قراءة وحفظ…`;
+    try{
+      if(['don','wat','ops','dis','iss'].some(k=>!F[k])) throw new Error('الملفات الخمسة غير مكتملة');
+      let from=null, to=null;
+      for(const k of Object.keys(F)) for(const [i,f] of F[k].entries()){
+        const hd=(await f.slice(0,20000).text()).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), s=/Site : (\d{4})\b/.exec(hd)?.[1];
+        if(s!==site) throw new Error(`${f.name} يخص الجهة ${s||'؟'}`);
+        if(i===0){ const d=await upDetect(f); if(!d.from||!d.to||d.to.slice(0,4)!==year) throw new Error(`فترة ${f.name} غير صحيحة`); from=!from||d.from>from?d.from:from; to=!to||d.to<to?d.to:to; } }
+      const old=NT.docs[id]; if(old&&to<old.to) throw new Error(`الملفات حتى ${fmtDMY(to)} أقدم من المحفوظ (${fmtDMY(old.to)})`);
+      const b=await ntBuild(site,year,F), n=Object.values(b.days).reduce((t,o)=>t+(o.WB||0)+(o.PLT||0)+(o.PLS||0),0);
+      const was=old?ntAdd({},old,'0000','9999'):null, wn=was?ntF.don(was):0;
+      if(wn>=50&&n<wn*0.9) throw new Error(`عدد المتبرعين ${n} أقل من المحفوظ ${wn} — ملف ناقص؟ لم يُستبدل`);
+      if(from<`${year}-01-01`) from=`${year}-01-01`;
+      const u8=await upGz(new Blob([JSON.stringify(b)])); if(u8.length>950000) throw new Error('الحجم أكبر من حد السحابة');
+      const meta={site,year:+year,from,to,added:new Date().toISOString()};
+      await cloudWrite(()=>db.fs.setDoc(db.fs.doc(db.d,'siteStats',id),{...meta,d:db.fs.Bytes.fromUint8Array(u8)}));
+      NT.docs[id]={...meta,...b}; ok++; out.push(`✓ ${nm} — ${fmtNum(n)} متبرع حتى ${fmtDMY(to)}`);
+    }catch(e){ console.warn('ntStore',id,e); bad++; out.push(`⚠️ ${nm}: ${dsEsc(e.message)}`); }
+  }
+  lg.innerHTML=out.join('<br>'); lg.dataset.ok=ok; lg.dataset.bad=bad; lg.dataset.state='done'; ntFill();
+}
+$('#ntInput').onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) ntStore(fs).catch(err=>{ console.error(err); $('#ntLog').textContent='⚠️ '+err.message; $('#ntLog').dataset.state='error'; }); };
+
+/* ---- القراءة والجمع ---- */
+async function ntLoad(){
+  if(!CLOUD) throw new Error('لا اتصال بالسحابة');
+  const q=await db.fs.getDocs(db.fs.collection(db.d,'siteStats')); if(q.metadata.fromCache) throw new Error('انقطع الاتصال');
+  const docs={}, L=[]; q.forEach(x=>L.push([x.id,x.data()]));
+  const okD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x);
+  await Promise.all(L.map(async([id,m])=>{ if(!/^\d{4}_\d{4}$/.test(id)||!NT_SITES[id.slice(0,4)]||!okD(m.from)||!okD(m.to)) return;
+    try{ const j=JSON.parse(await (await upGunz(m.d.toUint8Array())).text()), days={}, cn={}; // الكتابة في السحابة مفتوحة: أعداد فقط، ونصوص منظَّفة
+      Object.entries(j.days||{}).forEach(([d,o])=>{ if(okD(d)) days[d]=Object.fromEntries(Object.entries(o).map(([k,v])=>[cleanTxt(k),Math.max(0,Math.trunc(+v)||0)])); });
+      Object.entries(j.cn||{}).forEach(([k,v])=>cn[cleanTxt(k)]=cleanTxt(String(v)));
+      docs[id]={site:id.slice(0,4),year:+id.slice(5),from:m.from,to:m.to,added:cleanTxt(String(m.added||'')),days,cn}; }catch(e){ console.warn('siteStats',id,e); } }));
+  NT={docs};
+}
+function ntAdd(T,doc,f,t){ for(const [d,o] of Object.entries(doc.days)) if(d>=f&&d<=t) for(const k in o) T[k]=(T[k]||0)+o[k]; return T; }
+const ntSum=(site,R)=>{ const T={}; Object.values(NT.docs).forEach(x=>{ if(x.site===site) ntAdd(T,x,R.from,R.to); }); return T; };
+const ntPre=(T,p,fn)=>Object.entries(T).reduce((t,[k,v])=>t+(k[0]===p&&k.includes('|')&&fn(k.slice(1,k.lastIndexOf('|')),k.slice(k.lastIndexOf('|')+1))?v:0),0);
+const g0=(T,...ks)=>ks.reduce((t,k)=>t+(T[k]||0),0);
+const ntF={don:T=>g0(T,'WB','PLT','PLS'),fem:T=>g0(T,'fS','fN'),non:T=>g0(T,'mN','fN'),rec:T=>g0(T,'rWB','rAPH'),prep:T=>g0(T,'pFFP','pPLT','pRBCLR','pRBCNLR','pCRYO'),
+  iss:T=>ntPre(T,'x',()=>true),sec:(T,c)=>ntPre(T,'x',(p,cl)=>(issueCls(cl)||'UNK')===c)};
+const ntPc=(n,t)=>t?(n/t*100).toFixed(1)+'%':'—';
+// جدول المقارنة: [قسم، [[مؤشر، دالة العدد، المقام (نسبة)]]]
+const NT_ROWS={
+  don:[['Total Donors',ntF.don],['Whole blood',T=>g0(T,'WB')],['Plateletpheresis',T=>g0(T,'PLT')],['Rh Negative',T=>g0(T,'neg')],['Male',T=>ntF.don(T)-ntF.fem(T)],['Female',ntF.fem],['Non-Saudi',ntF.non]],
+  drw:[['Units Drawn',T=>g0(T,'dr')],['Discarded Bags (Collection Reasons)',T=>g0(T,'dt')],['Discard Rate',T=>g0(T,'dt'),T=>g0(T,'dr')],['Total Discarded (All Reasons)',T=>g0(T,'da')]],
+  rec:[['Reception',ntF.rec],['Separated — WHOLE BLOOD',T=>g0(T,'w_sep')],['Discarded before Separation',T=>g0(T,'w_disc')],['Total Prepared Units',ntF.prep],['Red Blood Cells',T=>g0(T,'pRBCLR','pRBCNLR')],['PLATELETS',T=>g0(T,'pPLT')],['FRESH FROZEN PLASMA',T=>g0(T,'pFFP')],['CRYOPRECIPITATE',T=>g0(T,'pCRYO')]],
+  plt:[['Pools Prepared',T=>g0(T,'k_out')],['Treated — Pooled',T=>g0(T,'tPOOL')],['Treated — Apheresis',T=>g0(T,'tAPH')]],
+  iss:[['Total Issued Units',ntF.iss],...Object.entries(ISSUE_CATS).map(([c,o])=>[o.lb,T=>ntF.sec(T,c)])]};
+
+/* ---- الفترة والفلاتر ---- */
+function ntSpan(){ const v=Object.values(NT.docs); return v.length?{from:v.reduce((a,x)=>x.from<a?x.from:a,'9999'),to:v.reduce((a,x)=>x.to>a?x.to:a,'')}:null; }
+function ntFill(){
+  const sp=ntSpan(); $('#ntFilter').style.display=sp?'flex':'none';
+  if(!sp){ $('#ntOut').innerHTML='<div class="card"><div class="empty">لا توجد بيانات بعد — تصل تلقائياً مع «🔄 تحديث البيانات».</div></div>'; $('#ntCov').innerHTML=''; return; }
+  const keep=(el,opts,def)=>{ const o=el.value; el.innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); el.value=opts.some(x=>String(x[0])===o)?o:def; };
+  const ys=[]; for(let y=+sp.to.slice(0,4);y>=+sp.from.slice(0,4);y--) ys.push([y,y]); keep($('#ntYear'),ys,ys[0][0]);
+  const ms=[]; for(let y=+sp.to.slice(0,4),m=+sp.to.slice(5,7);`${y}-${p2(m)}`>=sp.from.slice(0,7);){ ms.push([`${y}-${p2(m)}`,`${LV_MONTHS[m-1]} ${y}`]); if(--m<1){ m=12; y--; } } keep($('#ntMonth'),ms,ms[0][0]);
+  ['#ntDay','#ntFrom','#ntTo'].forEach(x=>{ $(x).min=sp.from; $(x).max=sp.to; });
+  if(!$('#ntDay').value) $('#ntDay').value=sp.to; if(!$('#ntFrom').value){ $('#ntFrom').value=sp.to.slice(0,4)+'-01-01'; $('#ntTo').value=sp.to; }
+  ntRender();
+}
+function ntRange(){
+  const sp=ntSpan(); let r={...sp};
+  if(ntMode==='year'){ const y=$('#ntYear').value; r={from:`${y}-01-01`,to:`${y}-12-31`}; }
+  else if(ntMode==='month'){ const m=$('#ntMonth').value; r={from:m+'-01',to:`${m}-${cpLastDay(+m.slice(0,4),+m.slice(5))}`}; }
+  else if(ntMode==='day'){ const d=$('#ntDay').value||sp.to; r={from:d,to:d}; }
+  else if(ntMode==='period'){ let f=$('#ntFrom').value||sp.from, t=$('#ntTo').value||sp.to; if(f>t) [f,t]=[t,f]; r={from:f,to:t}; }
+  if(r.from<sp.from) r.from=sp.from; if(r.to>sp.to) r.to=sp.to; if(r.from>r.to) r.from=r.to; return r;
+}
+$('#ntModeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&NT){ ntMode=b.dataset.m; ntRender(); } };
+['#ntYear','#ntMonth','#ntDay','#ntFrom','#ntTo'].forEach(x=>$(x).onchange=()=>NT&&ntRender());
+$('#ntSiteChips').innerHTML=NT_IDS.map(s=>`<button class="cmp-chip" data-s="${s}">${s} · ${NT_SITES[s].sh}</button>`).join('')+'<button class="btn ghost sm" data-s="all">الكل</button>';
+$('#ntSecChips').innerHTML=NT_SECS.map(([k,l])=>`<button class="cmp-chip" data-k="${k}">${l}</button>`).join('')+'<button class="btn ghost sm" data-k="all">الكل</button>';
+$('#ntSiteChips').onclick=e=>{ const s=e.target.closest('button')?.dataset.s; if(!s||!NT) return; if(s==='all') ntSel=new Set(NT_IDS); else if(!ntSel.has(s)) ntSel.add(s); else if(ntSel.size>1) ntSel.delete(s); ntRender(); };
+$('#ntSecChips').onclick=e=>{ const k=e.target.closest('button')?.dataset.k; if(!k||!NT) return; if(k==='all') ntOff.clear(); else if(ntOff.has(k)) ntOff.delete(k); else if(ntOff.size<NT_SECS.length-1) ntOff.add(k); LS.set('bb_nt_off',[...ntOff]); ntRender(); };
+
+/* ---- العرض ---- */
+// نموذج واحد للشاشة والتصدير: الأقسام ببطاقاتها + جدول الجهات
+function ntModel(){
+  const R=ntRange(), ids=NT_IDS.filter(s=>ntSel.has(s)), by=Object.fromEntries(ids.map(s=>[s,ntSum(s,R)])), T={}; ids.forEach(s=>{ for(const k in by[s]) T[k]=(T[k]||0)+by[s][k]; });
+  const g=(...k)=>g0(T,...k), c=(cls,lb,n,dt,ic)=>({cls,lb,vl:typeof n==='number'?fmtNum(n):n,dt:dt||'',ic:DS_ICO[ic]||'',rtl:false}), pc=ntPc;
+  const don=ntF.don(T), fem=ntF.fem(T), male=don-fem, days=new Set(Object.values(NT.docs).filter(x=>ntSel.has(x.site)).flatMap(x=>Object.keys(x.days).filter(d=>d>=R.from&&d<=R.to&&ntF.don(x.days[d])))).size;
+  const abo=p=>Object.fromEntries([...DS_ABO,'?'].map(a=>[a,g(p+a)]).filter(x=>x[1]));
+  const rec=ntF.rec(T), wb=g('rWB'), prep=ntF.prep(T), dr=g('dr'), drF=g('drF'), dt=g('dt'), dtF=g('dtF'), pools=g('k_out'), iss=ntF.iss(T), negP=DS_ABO.filter(a=>a.endsWith('-')).reduce((t,a)=>t+g('q'+a),0);
+  const pn=[...new Set(Object.keys(T).filter(k=>k[0]==='x'&&k.includes('|')).map(k=>k.slice(1,k.lastIndexOf('|'))))], prods=prodSort([...ISSUE_PRODS.map(x=>x[0]),...pn.filter(p=>!ISSUE_PRODS.some(x=>x[0]===p)).sort()]);
+  const unk=ntF.sec(T,'UNK'), inner=ids.reduce((t,s)=>t+ntPre(by[s],'x',(p,cl)=>cl!==s&&!!NT_SITES[cl]),0), own=ids.reduce((t,s)=>t+ntPre(by[s],'x',(p,cl)=>cl===s),0), issAbo={}; DS_ABO.concat('?').forEach(a=>{ const n=ntPre(T,'y',(p,x)=>x===a); if(n) issAbo[a]=n; });
+  const S={
+    don:{title:'Donors',icon:'🩸',abo:abo('a'),of:'donors',split:ntF.don,cards:[c('','Total Donors',don,days?`Avg ${(don/days).toFixed(1)}/day · ${days} days`:'','donors'),c('n','Whole blood',g('WB'),pc(g('WB'),don),'wb'),
+      c('g','Plateletpheresis',g('PLT'),pc(g('PLT'),don)+(g('PLS')?`<br>+ Plasmapheresis ${fmtNum(g('PLS'))}`:''),'aph'),c('a','Rh Negative',g('neg'),pc(g('neg'),don)+' of donors','rhneg'),
+      c('','Saudi',don-ntF.non(T),pc(don-ntF.non(T),don),'saudi'),c('','Non-Saudi',ntF.non(T),pc(ntF.non(T),don),'globe'),c('n','Male',male,pc(male,don),'male'),c('n','Female',fem,pc(fem,don),'female'),
+      c('n','Saudi Male',g('mS'),`${pc(g('mS'),don)} of donors<br>${pc(g('mS'),male)} of males`,'male'),c('n','Non-Saudi Male',g('mN'),`${pc(g('mN'),don)} of donors<br>${pc(g('mN'),male)} of males`,'male'),
+      c('a','Saudi Female',g('fS'),`${pc(g('fS'),don)} of donors<br>${pc(g('fS'),fem)} of females`,'female'),c('a','Non-Saudi Female',g('fN'),`${pc(g('fN'),don)} of donors<br>${pc(g('fN'),fem)} of females`,'female'),c('','Sample Only',g('SO'),'Not counted as donors','sample')]},
+    drw:{title:'Draws and Discarded Bags',icon:'🏅',split:T=>g0(T,'dt'),splitLb:'Discarded bags (collection reasons) by site',cards:[c('','Units Drawn',dr,'All staff','wb'),c('a','Discarded Bags (Collection Reasons)',dt,pc(dt,dr)+' of drawn','disc'),
+      c('n','Total Discarded (All Reasons)',g('da'),'All red cell products','disc'),c('a','Female Drawn',drF,pc(drF,dr)+' of drawn','female'),c('a ds-bad','Female Discarded Bags',dtF,`${pc(dtF,drF)} of female drawn<br>${pc(dtF,dt)} of discarded`,'female'),
+      c('n','Male Discarded Bags',dt-dtF,`${pc(dt-dtF,dr-drF)} of male drawn<br>${pc(dt-dtF,dt)} of discarded`,'male'),c('a ds-bad','Rh Negative Discarded Bags',g('dtN'),pc(g('dtN'),dt)+' of discarded','rhneg')]},
+    rec:{title:'Received and Prepared Units',icon:'🧪',split:ntF.prep,splitLb:'Prepared units by site',cards:[c('','Donors',don,'','donors'),c('n','Reception',rec,'','recv'),c('n','WHOLE BLOOD',wb,'','wb'),c('g','Apheresis PLATELETS',g('rAPH'),'','aph'),c('','Donors without Reception',Math.max(0,don-rec),'','norecv'),
+      c('','Separated — WHOLE BLOOD',g('w_sep'),pc(g('w_sep'),wb)+' of received','sep'),c('n ds-bad','Discarded before Separation — WHOLE BLOOD',g('w_disc'),pc(g('w_disc'),wb)+' of received','disc'),
+      c('a ds-bad','Discarded before Separation — Female',g('w_dF'),'','female'),c('n','Discarded before Separation — Male',g('w_dM'),'','male'),c('g','Pending Separation — WHOLE BLOOD',g('w_pend'),'','pend'),
+      c('a','Total Prepared Units',prep,'','total'),c('','RBC — Leuco-Reduced',g('pRBCLR'),'','rbclr'),c('','RBC — Non Leuco-Reduced',g('pRBCNLR'),'','rbcnlr'),c('g','PLATELETS',g('pPLT'),'','plt'),c('n','FRESH FROZEN PLASMA',g('pFFP'),'','ffp'),c('a','CRYOPRECIPITATE',g('pCRYO'),'','cryo')]},
+    plt:{title:'Platelets',icon:'🟡',split:T=>g0(T,'k_out'),splitLb:'Pools prepared by site',cards:[c('','Pools Prepared',pools,'','pool'),c('g','Platelet Units Pooled',g('k_in'),pools?`${(g('k_in')/pools).toFixed(1)} units per pool`:'','plt'),c('n','Treated — Pooled',g('tPOOL'),pc(g('tPOOL'),pools)+' of pools','pool'),c('a','Treated — Apheresis',g('tAPH'),'','aph'),c('a','Rh Negative Pools',negP,pc(negP,pools)+' of pools','rhneg')]},
+    iss:{title:'Issuing Units',icon:'🚚',abo:issAbo,of:'issued',split:ntF.iss,cards:[c('','Total Issued Units',iss,'','issue'),...Object.entries(ISSUE_CATS).map(([k,o])=>c(o.c,o.lb,ntF.sec(T,k),pc(ntF.sec(T,k),iss)+' of issued',o.ic)),...(unk?[c('ds-bad','Unclassified',unk,pc(unk,iss)+' of issued','unk')]:[]),
+      ...prods.map(p=>{ const n=ntPre(T,'x',x=>x===p); return c('',p,n,pc(n,iss)+' of issued',(ISSUE_PRODS.find(x=>x[0]===p)||[])[1]); })]}};
+  const colC=[...Object.keys(ISSUE_CATS),...(unk?['UNK']:[])], colA=[...DS_ABO,...(issAbo['?']?['?']:[])];
+  const mx=(title,cols,v)=>({title,cols:cols.map(x=>x[1]),rows:prods.map(p=>{ const a=cols.map(([k])=>v(p,k)); return {p,v:a,t:a.reduce((x,y)=>x+y,0)}; }),ct:cols.map(([k])=>v(null,k)),tot:iss});
+  const M1=mx('Product × Sector',colC.map(k=>[k,k==='UNK'?'Unclassified':ISSUE_CATS[k].lb]),(p,k)=>ntPre(T,'x',(q,cl)=>(p===null||q===p)&&(issueCls(cl)||'UNK')===k));
+  const M2=mx('Product × Blood Group',colA.map(k=>[k,k==='?'?'Unknown':k]),(p,k)=>ntPre(T,'y',(q,a)=>(p===null||q===p)&&a===k));
+  const secs=NT_SECS.filter(([k])=>!ntOff.has(k)).map(([k])=>({k,...S[k]}));
+  const tbl=secs.map(s=>({title:s.title,rows:NT_ROWS[s.k].map(([lb,fn,of])=>{ const f=of?t=>ntPc(fn(t),of(t)):t=>fmtNum(fn(t)); return [lb,...ids.map(i=>f(by[i])),f(T)]; })}));
+  return {R,ids,by,T,secs,tbl,iss,inner,own,M1,M2,siteLb:ids.length===NT_IDS.length?'All four sites':ids.map(s=>ids.length>1?NT_SITES[s].sh:NT_SITES[s].lb).join(' + ')};
+}
+function ntRender(){
+  const M=NT_M=ntModel(), {R,ids}=M;
+  $$('#ntModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===ntMode));
+  [['year','#ntYearCtl'],['month','#ntMonthCtl'],['day','#ntDayCtl'],['period','#ntPeriodCtl']].forEach(([m,x])=>$(x).style.display=ntMode===m?'':'none');
+  const chip=(sel,on)=>$$(sel).forEach(b=>{ b.classList.toggle('on',on(b)); b.setAttribute('aria-pressed',on(b)); });
+  chip('#ntSiteChips .cmp-chip',b=>ntSel.has(b.dataset.s)); chip('#ntSecChips .cmp-chip',b=>!ntOff.has(b.dataset.k));
+  // التغطية: سنة ناقصة لجهة، أو بيانات تنتهي قبل نهاية الفترة، أو آخر يوم غير مكتمل
+  $('#ntCov').innerHTML='<div class="ntstat">'+ids.map(s=>{ const ds=Object.values(NT.docs).filter(x=>x.site===s), last=ds.reduce((a,x)=>!a||x.to>a.to?x:a,null);
+    const miss=cpYearsOf(R.from,R.to).filter(y=>!ds.some(x=>x.year===y)), part=last&&R.to>=last.to&&last.added&&new Date(last.added).toLocaleDateString('en-CA')===last.to, late=last&&last.to<R.to;
+    return `<span class="chip ${miss.length||!last?'bad':part||late?'warn':'ok'}">${miss.length||!last?'✗':part||late?'⚠️':'✓'} <b dir="ltr">${s} ${NT_SITES[s].sh}</b>${last?` · حتى <span dir="ltr">${fmtDMY(last.to)}</span>`:''}${part?' (يوم غير مكتمل)':''}${miss.length?` · بلا بيانات ${miss.join('، ')}`:''}</span>`; }).join('')+'</div>';
+  const kpi=c=>`<div class="kpi ${c.cls}">${c.ic?`<span class="kic" aria-hidden="true">${c.ic}</span>`:''}<div class="lb">${dsEsc(c.lb)}</div><div class="vl">${c.vl}</div>${c.dt?`<div class="dt flat">${c.dt}</div>`:''}</div>`;
+  const split=s=>ids.length>1&&s.split?`<h3 style="margin-top:14px">📍 ${s.splitLb||s.title+' by site'}</h3>${dsSplit(ids.map(i=>({lb:NT_SITES[i].sh,n:s.split(M.by[i]),col:NT_SITES[i].col})))||'<div class="hint">No units in this period.</div>'}`:'';
+  const SRC={don:'Source: Wateen report. Sample Only is not counted.',drw:`Sources: List of donations and Discarded products. Totals for all staff. Collection reasons: ${TRACKED_DISCARD_CODES.join(', ')}, counted when the bag matches a draw at the same site.`,
+    rec:'Source: List of Operations. Units are dated by donation date; units with no matching donation are dated by operation.',plt:'Source: List of Operations (Pooling and Treatment), by operation date.',
+    iss:'Source: Delivered to outside, by delivery date. Every delivery row counts.'+(M.own?` <b>${fmtNum(M.own)}</b> units were issued by a site to its own hospital.`:'')+(M.inner?` <b>${fmtNum(M.inner)}</b> units went from one of the four sites to another and may be counted again when that site issues them.`:'')};
+  $('#ntOut').innerHTML=`<div class="alert info">الفترة: <b class="bidi-ltr">${dsPer(R)}</b> · الجهات: <b class="bidi-ltr">${dsEsc(M.siteLb)}</b></div>
+    <div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`
+    +M.secs.map(s=>`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">${s.icon}</span>${s.title}</h3><div class="hint" style="margin:-6px 0 10px">${SRC[s.k]}</div>
+      <div class="kpis">${s.cards.map(kpi).join('')}</div>${split(s)}
+      ${s.abo&&Object.keys(s.abo).length?`<h3 style="margin-top:16px">🩸 Blood Group</h3>${dsAboTiles(s.abo,true)}`:''}
+      ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('');
+  ntTrend(M);
+}
+function ntTbl(M,print){
+  return `<table class="${print?'dsp-tbl dsp-nt':'rk nt-tb'}"><thead><tr><th class="nm">Indicator</th>${M.ids.map(s=>`<th>${s}<br>${NT_SITES[s].sh}</th>`).join('')}${M.ids.length>1?'<th class="tc">Total</th>':''}</tr></thead><tbody>
+    ${M.tbl.map(g=>`<tr class="g"><td class="nm" colspan="${M.ids.length+(M.ids.length>1?2:1)}">${g.title}</td></tr>`+g.rows.map(r=>`<tr><td class="nm">${dsEsc(r[0])}</td>${(M.ids.length>1?r.slice(1):r.slice(1,-1)).map((v,i)=>`<td${i===M.ids.length?' class="tc"':''}>${v}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table>`;
+}
+function ntTrend(M){
+  if(ntChart){ ntChart.destroy(); ntChart=null; } const cv=$('#ntTrend'); if(!cv||!window.Chart) return;
+  const daily=cpDays(M.R)<=62, bk=d=>daily?d:d.slice(0,7), ser={}, ks=new Set();
+  Object.values(NT.docs).forEach(x=>{ if(!ntSel.has(x.site)) return; for(const d in x.days) if(d>=M.R.from&&d<=M.R.to){ const k=bk(d); ks.add(k); (ser[x.site]=ser[x.site]||{})[k]=(ser[x.site][k]||0)+ntF.don(x.days[d]); } });
+  const L=[...ks].sort(); if(L.length<2){ cv.parentElement.previousElementSibling.remove(); cv.parentElement.remove(); return; }
+  ntChart=new Chart(cv,{type:'line',data:{labels:L.map(k=>daily?`${k.slice(8)}/${k.slice(5,7)}`:`${k.slice(5)}/${k.slice(0,4)}`),datasets:M.ids.map(s=>({label:`${s} ${NT_SITES[s].sh}`,data:L.map(k=>ser[s]?.[k]||0),borderColor:NT_SITES[s].col,backgroundColor:NT_SITES[s].col,tension:.3,pointRadius:2,borderWidth:2.2}))},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+async function ntOpen(){
+  $('#pg-net').append($('#dsPrint'));
+  if(NT) return; $('#ntCov').textContent='⏳ جاري تحميل بيانات الجهات…';
+  try{ await ntLoad(); ntFill(); }catch(e){ console.warn('ntLoad',e); $('#ntCov').textContent='⚠️ تعذّر تحميل بيانات الجهات: '+e.message; }
+}
+/* ---- التصدير: نفس تقرير Donors (dsExportPdf / dsExportPptx) بنموذج هذه الصفحة ---- */
+function ntExportModel(){
+  const M=NT_M, secs=M.secs.flatMap(s=>{ const b={title:s.title,icon:s.icon,cards:s.cards,draws:false,rtl:false}, a=s.abo||{}, tot=Object.values(a).reduce((x,y)=>x+y,0); if(!tot) return [b];
+    return [b,{title:`${s.title} · Blood Group`,icon:'🩸',draws:false,rtl:false,cards:[...DS_ABO.map(g=>{ const n=a[g]||0, neg=g.endsWith('-'); return {cls:neg?'neg':'',lb:neg?'Rh Negative':'Rh Positive',vl:fmtNum(n),dt:`${ntPc(n,tot)} of ${s.of}`,ic:dsAboBadge(g,neg?DS_NEG_C:'#8E2A43'),rtl:false}; }),
+      {cls:'',lb:'Total',vl:fmtNum(tot),dt:'All blood groups'+(a['?']?` · ${fmtNum(a['?'])} unknown`:''),ic:s.of==='issued'?DS_ICO.issue:DS_ICO.donors,rtl:false}]}]; });
+  return {M:{R:M.R,secs,site:M.siteLb,siteLb:'Sites',net:M},draws:[]};
+}
+['#ntPdfBtn','#ntPdfPlainBtn'].forEach((x,i)=>$(x).onclick=()=>NT_M?dsExportPdf(!!i,ntExportModel()):toast('لم تُحمَّل البيانات بعد'));
+$('#ntPptBtn').onclick=()=>NT_M?dsExportPptx(ntExportModel()).catch(e=>{ console.error(e); toast('تعذّر تصدير PowerPoint: '+e.message); }):toast('لم تُحمَّل البيانات بعد');
+
+
 /* ============ 🔄 تحديث البيانات + 💾 نسخة احتياطية (2026-12-22، طلب حسن) ============ */
 // المتصفح لا يشغّل أوامر الجهاز: الزر يفتح bbupdate://run → تطبيق «BB Update» على الماك → bb-update.mjs (تنزيل، رفع، اعتماد).
 // الانتهاء يُعرف من settings/lastUpdate التي يكتبها impApprove، ثم تُجلب البيانات الجديدة دون تحديث الصفحة
@@ -6940,6 +7180,7 @@ async function dataRefresh(){
   if(DIRTY.size||dmPending.size) throw new Error('لديك تعديلات لم تُحفظ — احفظها ثم اضغط تحديث');
   const [st,wk,ax,dm,se]=await Promise.all(['staff','weeks','apheresis','dammi','settings'].map(cloudAll));
   STAFF=st; WEEKS=wk; APX=ax; DAMMI=dm; TARGET=se.target||TARGET; updShowLast(se.lastUpdate);
+  NT=null; if($('.navbtn.active')?.dataset.pg==='net') await ntOpen(); // الجهات الأربع: تُقرأ من جديد بعد التحديث
   await loadLeaves(); if(!WEEKS[curWeek]) curWeek=Object.keys(WEEKS).sort().pop();
   renderAll(); UP_SYNC=UP_SYNC.catch(()=>{}).then(upSync); await UP_SYNC;
 }

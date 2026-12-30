@@ -10,7 +10,7 @@ service cloud.firestore {
     }
     function ours(c) {
       return c in ['staff','weeks','apheresis','dammi','leaves','prelim','settings','reportStaff','reports','dsReports','qiCapa',
-                   'uploads','uploadChunks','uploadsTrash','uploadLog'];
+                   'uploads','uploadChunks','uploadsTrash','uploadLog','siteStats'];
     }
     match /access/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid
