@@ -754,7 +754,7 @@ table.rk.nt-tb tr.g td{background:#DDEFEC;color:var(--teal);font-weight:900;text
 .iss-unk h4{margin:0 0 6px;color:var(--bad);font-size:14px}
 .iss-unk table.rk td{background:#fff;padding:5px 8px}.iss-unk select{min-width:170px;padding:4px 8px;height:auto;font-size:12.5px}
 /* (2026-12-21) مصفوفتا Issuing Units: إطار بزوايا، رأس navy، تظليل حراري، نسبة صغيرة تحت كل رقم، وعمود Share بشريط */
-.iss-mxhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.iss-mxhd h3{margin:0}
+.iss-mxhd{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:6px}.iss-mxhd h3{margin:0}
 .iss-mxw{border:1px solid var(--line);border-radius:14px;overflow:auto;margin:10px 0 4px;box-shadow:0 2px 10px -6px rgba(27,58,107,.25);background:#fff}
 table.rk.iss-mx{font-variant-numeric:tabular-nums;font-size:13px}
 table.rk.iss-mx th{background:var(--navy);padding:11px 10px;font-size:11px;letter-spacing:.06em;white-space:nowrap;position:static}
@@ -5730,9 +5730,9 @@ function dsMxHtml(D,print){
     <tr class="tot"><td class="nm">Grand Total</td>${D.ct.map(v=>`<td>${cell(v,D.tot)}</td>`).join('')}<td class="tc"><b>${fmtNum(D.tot)}</b></td><td class="sh"><span>100%</span></td></tr></tbody></table>`;
   return print?tb:`<div class="iss-mxw">${tb}<div class="iss-mxn">Small figures: share of the row · Grand Total row: share of all issued units · darker cell = more units</div></div>`;
 }
-async function dsExportMx(key){
-  const D=DS_MX[key]; if(!D||!D.tot){ toast('لا توجد بيانات للطباعة'); return; }
-  const R=dsRange(), M={R,site:D.sec,siteLb:'Sector'}, today=fmtDMY(todayISO());
+async function dsExportMx(key,net){ // net: نموذج صفحة الجهات الأربع (M1/M2) بدل DS_MX (2026-12-30، طلب حسن)
+  const D=net?net[key==='sec'?'M1':'M2']:DS_MX[key]; if(!D||!D.tot){ toast('لا توجد بيانات للطباعة'); return; }
+  const R=net?net.R:dsRange(), M=net?{R,site:dsEsc(net.siteLb),siteLb:'Sites',net}:{R,site:D.sec,siteLb:'Sector'}, today=fmtDMY(todayISO());
   const ci=D.ct.indexOf(Math.max(...D.ct)), top=[...D.rows].sort((a,b)=>b.t-a.t)[0];
   const k=(lb,vl,dt)=>`<div class="dsp-mxk"><div class="lb">${lb}</div><div class="vl">${vl}</div><div class="dt">${dt}</div></div>`;
   const body=dsPrintHead(M)+`<div class="dsp-sec s-iss" dir="ltr"><div class="dsp-st">Issuing Units · ${dsEsc(D.title)}</div>
@@ -5745,7 +5745,7 @@ async function dsExportMx(key){
   $('#dsPrint').innerHTML=`<div class="dsp-sheet dsp-mx"><div class="dsp-body">${body}</div><div class="dsp-foot" dir="ltr"><span>DONE BY : HASAN ALAGOUL</span><span class="pg">Printed ${today}</span></div></div>`;
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
   dsFitPages(); dspPrintOn('ds-printing');
-  const o=document.title; document.title=`Issuing_${D.title.replace(/ × /,'_x_').replace(/ /g,'_')}_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
+  const o=document.title; document.title=`Issuing_${net&&net.ids.length===1?`${net.ids[0]}_${NT_SITES[net.ids[0]].sh}_`:net?'Eastern_Region_':''}${D.title.replace(/ × /,'_x_').replace(/ /g,'_')}_${fmtDMY(R.from).replace(/\//g,'-')}_To_${fmtDMY(R.to).replace(/\//g,'-')}`;
   window.print(); setTimeout(()=>document.title=o,700);
 }
 $('#dashOut').addEventListener('click',e=>{ const b=e.target.closest('[data-mxp]'); if(b) dsExportMx(b.dataset.mxp); });
@@ -7202,7 +7202,7 @@ function ntRender(){
     +M.secs.map(s=>`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">${s.icon}</span>${s.title}</h3><div class="hint" style="margin:-6px 0 10px">${SRC[s.k]}</div>
       ${s.k==='iss'?ntUnkHtml(ids):''}${s.cards.length?`<div class="kpis">${s.cards.map(kpi).join('')}</div>`:'<div class="empty">Shown after the next data update.</div>'}${split(s)}
       ${s.abo&&Object.keys(s.abo).length?`<h3 style="margin-top:16px">🩸 Blood Group</h3>${dsAboTiles(s.abo,true)}`:''}
-      ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('')
+      ${s.k==='iss'&&M.iss?[['sec','🏥',M.M1],['abo','🩸',M.M2]].map(([k,i,D])=>`<div class="iss-mxhd" style="margin-top:16px"><h3>${i} ${D.title}</h3><button class="btn ghost sm noprint" data-mxp="${k}" title="PDF لهذا الجدول وحده">🖨️ طباعة الجدول</button></div>${dsMxHtml(D,false)}`).join(''):''}</div>`).join('')
     // (2026-12-30، طلب حسن) جدول الجهات آخر الصفحة بعد الأقسام
     +`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`;
   dsSecTools('#ntOut');
@@ -7236,7 +7236,8 @@ function ntExportModel(M=NT_M){
   return {M:{R:M.R,secs,site:M.siteLb,siteLb:'Sites',net:M},draws:[]};
 }
 ['#ntPdfBtn','#ntPdfPlainBtn'].forEach((x,i)=>$(x).onclick=()=>NT_M?dsExportPdf(!!i,ntExportModel()):toast('لم تُحمَّل البيانات بعد'));
-$('#ntOut').addEventListener('click',e=>{ const b=e.target.closest('[data-secp]'); if(b&&NT_M) dsExportPdf(false,ntExportModel(),b.dataset.secp); });
+$('#ntOut').addEventListener('click',e=>{ const b=e.target.closest('[data-secp]'); if(b&&NT_M) dsExportPdf(false,ntExportModel(),b.dataset.secp);
+  const m=e.target.closest('[data-mxp]'); if(m&&NT_M) dsExportMx(m.dataset.mxp,NT_M); });
 // (2026-12-30، طلب حسن) تصدير كل جهة لوحدها دون تغيير الجهات المختارة على الشاشة
 $('#ntSiteX').innerHTML=NT_IDS.map(s=>`<span class="nt-x"><b dir="ltr">${s} · ${NT_SITES[s].sh}</b>${[['pdf','PDF'],['ppt','PowerPoint']].map(([k,l])=>`<button class="btn ghost sm" data-s="${s}" data-x="${k}" aria-label="${l} — ${NT_SITES[s].lb}">${l}</button>`).join('')}</span>`).join('');
 $('#ntSiteX').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(!NT_M){ toast('لم تُحمَّل البيانات بعد'); return; }
