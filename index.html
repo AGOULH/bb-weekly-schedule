@@ -763,8 +763,9 @@ table.rk.iss-mx td.nm{text-align:left;padding-left:18px;font-size:12.5px;color:v
 table.rk.iss-mx td.tc{background:#F1F5FA;font-size:14px}table.rk.iss-mx td.tc b{color:var(--navy);font-weight:900}
 table.rk.iss-mx td.sh{min-width:150px;font-size:12px;font-weight:700;color:var(--navy)}.iss-mx .shw,.dsp-mxt .shw{display:flex;align-items:center;gap:8px}
 .mxbar{flex:1;height:7px;border-radius:4px;background:#E6ECF2;overflow:hidden}.mxbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--amber))}
-table.rk.iss-mx tr.tot td{background:#EAF0F7;border-top:2px solid var(--navy);border-bottom:0}table.rk.iss-mx tr.tot td b{color:var(--navy);font-weight:900}
-table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
+table.rk.iss-mx tr.tot td{background:#EAF0F7;border-top:3px solid var(--navy);border-bottom:0}table.rk.iss-mx tr.tot td b{color:var(--navy);font-weight:900}
+table.rk.iss-mx tr.sub td{background:#DDEFEC;border-top:1px solid var(--teal);border-bottom:2px solid #C3DEDA}table.rk.iss-mx tr.sub td.nm,table.rk.iss-mx tr.sub td b{color:var(--teal);font-weight:900}
+table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
 .iss-mxn{font-size:11px;color:#6B7A8C;padding:8px 18px;border-top:1px solid #EDF1F5;background:#FAFBFD}
 /* عنوان القسم: شريط navy بارز وأيقونة داخل دائرة كهرمانية وخط ذهبي سفلي (طلب حسن 2026-10-12) */
 .card h3.ds-sec{display:flex;align-items:center;gap:12px;margin:-2px 0 16px auto;padding:9px 20px 9px 9px;width:fit-content;max-width:100%;
@@ -856,6 +857,7 @@ table.rk.iss-mx tr:hover td.nm{background:var(--row-a)}
 .dsp-tbl.dsp-mxt td.tc{background:rgba(47,102,114,.10);font-size:1.1em}.dsp-tbl.dsp-mxt td.tc b{font-weight:900;color:#24505A}
 .dsp-tbl.dsp-mxt td.sh{min-width:120px}.dsp-tbl.dsp-mxt td.sh .mxbar{height:6px;background:rgba(47,102,114,.12)}
 .dsp-tbl.dsp-mxt td.sh .mxbar i{background:#2F6672}.dsp-tbl.dsp-mxt td.sh span{min-width:38px;text-align:right;font-weight:800;color:#24505A}
+.dsp-tbl.dsp-mxt tr.sub td{background:rgba(47,102,114,.09);border-top:1px solid #2F6672;border-bottom:1.5px solid rgba(47,102,114,.45);font-weight:800}.dsp-tbl.dsp-mxt tr.sub td.nm{color:#24505A}
 .dsp-tbl.dsp-mxt tr.tot td{background:rgba(47,102,114,.16);border-top:2px solid #2F6672;font-weight:900}
 .dsp-mxn{font-size:9px;color:#6B5A63;margin-top:8px}
 /* التذييل */
@@ -5189,6 +5191,7 @@ const issueCls=code=>ISSUE_USER[code]||ISSUE_CLASS[code]||null;
 // (2026-12-30، طلب حسن) ترتيب المنتجات ثابت في كل الموقع: الخلايا الحمراء ← الصفائح ← البلازما ومشتقاتها ← غيرها
 const ISSUE_PRODS=[['RED BLOOD CELLS','rbclr'],['Red blood cell Non Leuco-Reduced','rbcnlr'],['PLATELETS','plt'],['POOLED PLATELETS','pool'],['Apheresis PLATELETS','aph'],['FRESH FROZEN PLASMA','ffp'],['CRYOPRECIPITATE','cryo']];
 const prodGrp=p=>/PLASMA|CRYO/i.test(p)?2:/PLATELET/i.test(p)?1:/RED (BLOOD )?CELL|WHOLE BLOOD|RBC/i.test(p)?0:3;
+const PROD_GRP=['Red Blood Cells','Platelets','Plasma & Cryo','Other Products'];
 const prodSort=a=>[...a].sort((x,y)=>prodGrp(x)-prodGrp(y)); // ثابت: داخل المجموعة يبقى ترتيب ISSUE_PRODS ثم المنتجات الجديدة
 function dsParseIssue(rows){
   const H=dsHeader(rows,['deliv','unit number','product description','client code']); if(!H) return null;
@@ -5676,10 +5679,14 @@ function dsMxHtml(D,print){
   const mxv=Math.max(1,...D.rows.flatMap(r=>r.v)), rgb=print?'47,102,114':'13,115,119';
   const heat=v=>v?` style="background:rgba(${rgb},${(0.05+0.32*v/mxv).toFixed(3)})"`:'';
   const cell=(v,d)=>v?`<b>${fmtNum(v)}</b><small>${dsPc(v,d)}</small>`:'<span class="z">—</span>';
+  const tr=(r,sub)=>`<tr${sub?' class="sub"':''}><td class="nm">${dsEsc(r.p)}</td>${r.v.map(v=>`<td${sub?'':heat(v)}>${cell(v,r.t)}</td>`).join('')}<td class="tc"><b>${fmtNum(r.t)}</b></td><td class="sh"><div class="shw"><div class="mxbar"><i style="width:${D.tot?r.t/D.tot*100:0}%"></i></div><span>${dsPc(r.t,D.tot)}</span></div></td></tr>`;
+  // (2026-12-30، طلب حسن) مجموع كل نوع (الخلايا الحمراء / الصفائح / البلازما) بعد منتجاته، ثم المجموع النهائي
+  const body=PROD_GRP.map((g,i)=>{ const a=D.rows.filter(r=>prodGrp(r.p)===i); if(!a.length) return '';
+    return a.map(r=>tr(r)).join('')+tr({p:'Total '+g,v:D.cols.map((_,c)=>a.reduce((t,r)=>t+r.v[c],0)),t:a.reduce((t,r)=>t+r.t,0)},true); }).join('');
   const tb=`<table class="${print?'dsp-tbl dsp-mxt':'rk iss-mx'}"><thead><tr><th class="nm">Product</th>${D.cols.map(c=>`<th>${dsEsc(c)}</th>`).join('')}<th class="tc">Total</th><th class="sh">Share of issued</th></tr></thead><tbody>
-    ${D.rows.map(r=>`<tr><td class="nm">${dsEsc(r.p)}</td>${r.v.map(v=>`<td${heat(v)}>${cell(v,r.t)}</td>`).join('')}<td class="tc"><b>${fmtNum(r.t)}</b></td><td class="sh"><div class="shw"><div class="mxbar"><i style="width:${D.tot?r.t/D.tot*100:0}%"></i></div><span>${dsPc(r.t,D.tot)}</span></div></td></tr>`).join('')}
-    <tr class="tot"><td class="nm">Total</td>${D.ct.map(v=>`<td>${cell(v,D.tot)}</td>`).join('')}<td class="tc"><b>${fmtNum(D.tot)}</b></td><td class="sh"><span>100%</span></td></tr></tbody></table>`;
-  return print?tb:`<div class="iss-mxw">${tb}<div class="iss-mxn">Small figures: share of the product's row · Total row: share of all issued units · darker cell = more units</div></div>`;
+    ${body}
+    <tr class="tot"><td class="nm">Grand Total</td>${D.ct.map(v=>`<td>${cell(v,D.tot)}</td>`).join('')}<td class="tc"><b>${fmtNum(D.tot)}</b></td><td class="sh"><span>100%</span></td></tr></tbody></table>`;
+  return print?tb:`<div class="iss-mxw">${tb}<div class="iss-mxn">Small figures: share of the row · Grand Total row: share of all issued units · darker cell = more units</div></div>`;
 }
 async function dsExportMx(key){
   const D=DS_MX[key]; if(!D||!D.tot){ toast('لا توجد بيانات للطباعة'); return; }
@@ -5691,7 +5698,7 @@ async function dsExportMx(key){
       ${k(key==='sec'?'Top sector':'Most issued group',dsEsc(D.cols[ci]),`${fmtNum(D.ct[ci])} units · ${dsPc(D.ct[ci],D.tot)}`)}
       ${k('Top product',dsEsc(top.p),`${fmtNum(top.t)} units · ${dsPc(top.t,D.tot)}`)}</div>
     ${dsMxHtml(D,true)}
-    <div class="dsp-mxn">Source: Delivered to outside · by delivery date · every delivery row counts. Small figures are the share of each product row; the total row shows the share of all issued units. Darker cells carry more units.</div></div>`;
+    <div class="dsp-mxn">Source: Delivered to outside · by delivery date · every delivery row counts. Small figures are the share of each row; the Grand Total row shows the share of all issued units. Darker cells carry more units.</div></div>`;
   $('#dsPrint').classList.remove('dsp-plain');
   $('#dsPrint').innerHTML=`<div class="dsp-sheet dsp-mx"><div class="dsp-body">${body}</div><div class="dsp-foot" dir="ltr"><span>DONE BY : HASAN ALAGOUL</span><span class="pg">Printed ${today}</span></div></div>`;
   await Promise.all($$('#dsPrint img').map(i=>i.decode().catch(()=>{})));
