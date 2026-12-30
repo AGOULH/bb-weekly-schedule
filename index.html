@@ -779,7 +779,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
 /* (2026-12-21، طلب حسن) زر «طباعة القسم» بجانب عنوان كل قسم، والأقسام غير المحددة في «أقسام التقرير» باهتة على الشاشة ولا تُطبع حتى بطباعة المتصفح المباشرة (⌘P) */
 .nt-x{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 6px;border:1px solid #d5dde8;border-radius:10px;font-size:13px}
 .ds-sechd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.ds-sechd h3.ds-sec{order:2}.ds-sechd .ds-secprint{order:1;margin-bottom:14px}
+.card .ds-sechd h3.ds-sec{order:2;margin-left:0}.ds-sechd .ds-secprint{order:1;margin:0 0 14px auto}
 @media screen{#dashOut>.card.ds-xoff{opacity:.4}}
 @media print{#dashOut>.card.ds-xoff{display:none!important}}
 .ds-en{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:Arial}
@@ -5700,12 +5700,12 @@ let dsLogos={moh:true,iqt:true,...LS.get('bb_ds_logos',{})};
 // (2026-10-26، طلب حسن) اختيار الأقسام التي تُطبع/تُصدَّر — مثلاً Donors وDraws فقط؛ فصائل القسم تتبع قسمها
 const DS_XSECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['nf',NF_T],['exp',XP_T],['plt','Platelets'],['iss','Issuing Units']];
 let dsXOff=new Set(LS.get('bb_ds_xsecs',[]));
-const dsSecKey=t=>/^Donors/.test(t)?'don':/^Draws/.test(t)?'drw':/^Received/.test(t)?'rec':/^Discarded/.test(t)?'nf':/^Expired/.test(t)?'exp':/^Platelets/.test(t)?'plt':/^Issuing/.test(t)?'iss':'';
+const dsSecKey=t=>/^Donors/.test(t)?'don':/^Draws/.test(t)?'drw':/^Received/.test(t)?'rec':/^Discarded/.test(t)?'nf':/^Expired/.test(t)?'exp':/^Platelets/.test(t)?'plt':/^Issuing/.test(t)?'iss':/^Sites/.test(t)?'net':'';
 const dsXPick=secs=>secs.filter(s=>!dsXOff.has(dsSecKey(s.title)));
 // على الشاشة: القسم غير المحدد باهت (ولا يُطبع بـ ⌘P)، وزر «🖨️ طباعة القسم» بجانب عنوان كل قسم فيه بيانات
 function dsApplyX(){ $$('#dashOut > .card').forEach(c=>{ const h=c.querySelector('h3.ds-sec'); if(h) c.classList.toggle('ds-xoff',dsXOff.has(dsSecKey(h.textContent.replace(h.querySelector('.si')?.textContent||'','').trim()))); }); }
-function dsSecTools(){
-  $$('#dashOut > .card').forEach(c=>{
+function dsSecTools(root='#dashOut'){ // وصفحة الجهات الأربع: '#ntOut' (2026-12-30، طلب حسن)
+  $$(root+' > .card').forEach(c=>{
     const h=c.querySelector(':scope > h3.ds-sec'); if(!h) return;
     const k=dsSecKey(h.textContent.replace(h.querySelector('.si')?.textContent||'','').trim()); if(!k||c.querySelector(':scope > .empty')) return;
     const w=document.createElement('div'); w.className='ds-sechd'; w.dir='ltr'; h.replaceWith(w); w.append(h);
@@ -5839,15 +5839,15 @@ async function dsReady(act,only){
 }
 async function dsExportPdf(plain,saved,only){ // only: مفتاح قسم واحد (زر «طباعة القسم») بدل اختيار «أقسام التقرير»
   if(!saved&&!await dsReady('تصدير',only)) return;
-  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:M0.net?M0.secs:only?M0.secs.filter(s=>dsSecKey(s.title)===only):dsXPick(M0.secs)}, DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
+  const M0=saved?saved.M:dsExportModel(), M={...M0,secs:only?M0.secs.filter(s=>dsSecKey(s.title)===only):M0.net?M0.secs:dsXPick(M0.secs)}, ov=M0.net&&(!only||only==='net'), DRW=saved?saved.draws:(DS_DRAWS||[]), main=M.secs.filter(s=>!s.draws).map(dsPrintEn), dr=M.secs.find(s=>s.draws);
   if(repStd) await qiCfgLoad(); M.D=M.net?null:qiDocFor('DBC',M.R.from,M.R.to); // (2026-12-11) معيار الاعتماد: صفحة بيانات الوثيقة والاعتماد
-  if(!M.secs.length){ toast('لا توجد بطاقات للتصدير'); return; }
+  if(!M.secs.length&&!ov){ toast('لا توجد بطاقات للتصدير'); return; }
   // كل جزء ورقة مستقلة: المحتوى (.dsp-body) ثم سطر DONE BY مثبّت أسفل الورقة مع رقم الصفحة وتاريخ الطباعة
   // (2026-10-13، طلب حسن) ثلاث صفحات: Donors + Received، ثم Platelets + Issuing، ثم Draws
   const sheets=dsPageGroups(main).map(g=>[dsPrintHead(M),...g.map(dsPrintSec)].join('')), today=fmtDMY(todayISO());
   if(dr) sheets.push(dsPrintHead(M)+dsPrintSec(dsPrintEn(dr))+dsDrawsTable(DRW));
-  if(M.net) sheets.push(dsPrintHead(M)+`<div class="dsp-sec s-don" dir="ltr"><div class="dsp-st">Sites Overview</div>${ntTbl(M.net,true)}</div>`); // (2026-12-30) جدول الجهات
-  const drI=dr||M.net?sheets.length-1:-1;
+  if(ov) sheets.push(dsPrintHead(M)+`<div class="dsp-sec s-don" dir="ltr"><div class="dsp-st">Sites Overview</div>${ntTbl(M.net,true)}</div>`); // (2026-12-30) جدول الجهات
+  const drI=dr||ov?sheets.length-1:-1;
   if(M.D) sheets.push(dsPrintHead(M)+qiDspSheet(M.D,`${dsPer(M.R)} · ${M.site}`,QI_DS_SRC,qiDsInd(M)));
   $('#dsPrint').classList.toggle('dsp-plain',!!plain);
   $('#dsPrint').innerHTML=sheets.map((b,i)=>`<div class="dsp-sheet${i===drI?' dsp-draws':M.D&&i===sheets.length-1?'':' dsp-fill'}"><div class="dsp-body">${b}</div>
@@ -7205,6 +7205,7 @@ function ntRender(){
       ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('')
     // (2026-12-30، طلب حسن) جدول الجهات آخر الصفحة بعد الأقسام
     +`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`;
+  dsSecTools('#ntOut');
   $('#ntSaveCls')?.addEventListener('click',ntSaveCls);
   ntTrend(M);
 }
@@ -7235,6 +7236,7 @@ function ntExportModel(M=NT_M){
   return {M:{R:M.R,secs,site:M.siteLb,siteLb:'Sites',net:M},draws:[]};
 }
 ['#ntPdfBtn','#ntPdfPlainBtn'].forEach((x,i)=>$(x).onclick=()=>NT_M?dsExportPdf(!!i,ntExportModel()):toast('لم تُحمَّل البيانات بعد'));
+$('#ntOut').addEventListener('click',e=>{ const b=e.target.closest('[data-secp]'); if(b&&NT_M) dsExportPdf(false,ntExportModel(),b.dataset.secp); });
 // (2026-12-30، طلب حسن) تصدير كل جهة لوحدها دون تغيير الجهات المختارة على الشاشة
 $('#ntSiteX').innerHTML=NT_IDS.map(s=>`<span class="nt-x"><b dir="ltr">${s} · ${NT_SITES[s].sh}</b>${[['pdf','PDF'],['ppt','PowerPoint']].map(([k,l])=>`<button class="btn ghost sm" data-s="${s}" data-x="${k}" aria-label="${l} — ${NT_SITES[s].lb}">${l}</button>`).join('')}</span>`).join('');
 $('#ntSiteX').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(!NT_M){ toast('لم تُحمَّل البيانات بعد'); return; }
