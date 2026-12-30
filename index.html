@@ -5186,7 +5186,10 @@ const ISSUE_CLASS=(()=>{ const o={}, src={GOV:'2011|2012|2013|2018|2020|2021|202
   Object.entries(src).forEach(([c,l])=>l.split('|').forEach(k=>o[k]=c)); return o; })();
 let ISSUE_USER={}; // تصنيفات أضافها المستخدم لأكواد جديدة — settings/issueClients {map}
 const issueCls=code=>ISSUE_USER[code]||ISSUE_CLASS[code]||null;
-const ISSUE_PRODS=[['Apheresis PLATELETS','aph'],['CRYOPRECIPITATE','cryo'],['FRESH FROZEN PLASMA','ffp'],['PLATELETS','plt'],['POOLED PLATELETS','pool'],['Red blood cell Non Leuco-Reduced','rbcnlr'],['RED BLOOD CELLS','rbclr']];
+// (2026-12-30، طلب حسن) ترتيب المنتجات ثابت في كل الموقع: الخلايا الحمراء ← الصفائح ← البلازما ومشتقاتها ← غيرها
+const ISSUE_PRODS=[['RED BLOOD CELLS','rbclr'],['Red blood cell Non Leuco-Reduced','rbcnlr'],['PLATELETS','plt'],['POOLED PLATELETS','pool'],['Apheresis PLATELETS','aph'],['FRESH FROZEN PLASMA','ffp'],['CRYOPRECIPITATE','cryo']];
+const prodGrp=p=>/PLASMA|CRYO/i.test(p)?2:/PLATELET/i.test(p)?1:/RED (BLOOD )?CELL|WHOLE BLOOD|RBC/i.test(p)?0:3;
+const prodSort=a=>[...a].sort((x,y)=>prodGrp(x)-prodGrp(y)); // ثابت: داخل المجموعة يبقى ترتيب ISSUE_PRODS ثم المنتجات الجديدة
 function dsParseIssue(rows){
   const H=dsHeader(rows,['deliv','unit number','product description','client code']); if(!H) return null;
   const [iD,iU,iP,iB,iC,iN]=['deliv','unit number','product description','blood group','client code','client description'].map(H.idx);
@@ -5525,10 +5528,10 @@ function dsRender(){
       {g:2,id:'discM',ic:'male',c:'n',lb:'Discarded before Separation — Male',cur:sel(wbSt(rec,'disc',false))},
       {g:2,id:'pend',c:'g',lb:'Pending Separation — WHOLE BLOOD',cur:sel(wbSt(rec,'pend'))},
       {g:3,id:'total',c:'a',lb:'Total Prepared Units',cur:sel(P())},
-      {g:3,id:'ffp',c:'n',lb:'FRESH FROZEN PLASMA',cur:sel(P('FFP'))},
-      {g:3,id:'plt',c:'g',lb:'PLATELETS',cur:sel(P('PLT'))},
       {g:3,id:'rbclr',c:'',lb:'RBC — Leuco-Reduced',cur:sel(P('RBCLR'))},
       {g:3,id:'rbcnlr',c:'',lb:'RBC — Non Leuco-Reduced',cur:sel(P('RBCNLR'))},
+      {g:3,id:'plt',c:'g',lb:'PLATELETS',cur:sel(P('PLT'))},
+      {g:3,id:'ffp',c:'n',lb:'FRESH FROZEN PLASMA',cur:sel(P('FFP'))},
       {g:3,id:'cryo',c:'a',lb:'CRYOPRECIPITATE',cur:sel(P('CRYO'))},
     ];
     h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🧪</span>Received and Prepared Units</h3>
@@ -5575,7 +5578,7 @@ function dsRender(){
     const icard=(cls,lb,cur,ic,share)=>`<div class="kpi ${cls}">${dsIc(ic)}<div class="lb">${lb}</div><div class="vl">${fmtNum(cur)}</div>${share?`<div class="dt"><span class="flat">${share}</span></div>`:''}</div>`;
     const tot=I.length, unkAll=allSec?issueUnknown(DS.iss):[], unkR=I.filter(r=>catOf(r)==='UNK').length;
     const colsC=[...cats,...(unkR?['UNK']:[])], cLb=c=>c==='UNK'?'Unclassified':ISSUE_CATS[c].lb;
-    const prods=[...ISSUE_PRODS.map(x=>x[0]),...[...new Set(I.map(r=>r.p))].filter(p=>!ISSUE_PRODS.some(x=>x[0]===p))];
+    const prods=prodSort([...ISSUE_PRODS.map(x=>x[0]),...[...new Set(I.map(r=>r.p))].filter(p=>!ISSUE_PRODS.some(x=>x[0]===p)).sort()]);
     const n=(a,fn)=>a.reduce((t,r)=>t+(fn(r)?1:0),0);
     // (2026-12-21، طلب حسن) المصفوفة تُحفظ بياناتها في DS_MX لطباعتها وحدها (dsExportMx)، وعرضها: تظليل حراري + نسبة الصف تحت كل رقم + عمود Share
     const mx=(key,title,rowsK,rowF,colsK,colF,colLb)=>{
@@ -5673,9 +5676,8 @@ function dsMxHtml(D,print){
   const mxv=Math.max(1,...D.rows.flatMap(r=>r.v)), rgb=print?'47,102,114':'13,115,119';
   const heat=v=>v?` style="background:rgba(${rgb},${(0.05+0.32*v/mxv).toFixed(3)})"`:'';
   const cell=(v,d)=>v?`<b>${fmtNum(v)}</b><small>${dsPc(v,d)}</small>`:'<span class="z">—</span>';
-  const rows=[...D.rows].sort((a,b)=>b.t-a.t);
   const tb=`<table class="${print?'dsp-tbl dsp-mxt':'rk iss-mx'}"><thead><tr><th class="nm">Product</th>${D.cols.map(c=>`<th>${dsEsc(c)}</th>`).join('')}<th class="tc">Total</th><th class="sh">Share of issued</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td class="nm">${dsEsc(r.p)}</td>${r.v.map(v=>`<td${heat(v)}>${cell(v,r.t)}</td>`).join('')}<td class="tc"><b>${fmtNum(r.t)}</b></td><td class="sh"><div class="shw"><div class="mxbar"><i style="width:${D.tot?r.t/D.tot*100:0}%"></i></div><span>${dsPc(r.t,D.tot)}</span></div></td></tr>`).join('')}
+    ${D.rows.map(r=>`<tr><td class="nm">${dsEsc(r.p)}</td>${r.v.map(v=>`<td${heat(v)}>${cell(v,r.t)}</td>`).join('')}<td class="tc"><b>${fmtNum(r.t)}</b></td><td class="sh"><div class="shw"><div class="mxbar"><i style="width:${D.tot?r.t/D.tot*100:0}%"></i></div><span>${dsPc(r.t,D.tot)}</span></div></td></tr>`).join('')}
     <tr class="tot"><td class="nm">Total</td>${D.ct.map(v=>`<td>${cell(v,D.tot)}</td>`).join('')}<td class="tc"><b>${fmtNum(D.tot)}</b></td><td class="sh"><span>100%</span></td></tr></tbody></table>`;
   return print?tb:`<div class="iss-mxw">${tb}<div class="iss-mxn">Small figures: share of the product's row · Total row: share of all issued units · darker cell = more units</div></div>`;
 }
@@ -6605,7 +6607,7 @@ async function cpCompute(R){
     row('rec','WHOLE BLOOD Fate','rdm','Discarded before Separation — Male',sel(wb.filter(r=>r.st==='disc'&&r.f===false)),{bad:1});
     row('rec','WHOLE BLOOD Fate','rpend','Pending Separation',sel(wb.filter(r=>r.st==='pend')),{neu:1});
     const tp=P(); row('rec','Prepared Units','ptot','Total Prepared Units',tp,{h:1});
-    [['FFP','FRESH FROZEN PLASMA'],['PLT','PLATELETS'],['RBCLR','RBC — Leuco-Reduced'],['RBCNLR','RBC — Non Leuco-Reduced'],['CRYO','CRYOPRECIPITATE']]
+    [['RBCLR','RBC — Leuco-Reduced'],['RBCNLR','RBC — Non Leuco-Reduced'],['PLT','PLATELETS'],['FFP','FRESH FROZEN PLASMA'],['CRYO','CRYOPRECIPITATE']]
       .forEach(([k,lb])=>row('rec','Prepared Units','p'+k,lb,P(k),{of:tp,h:k==='FFP'||k==='RBCLR'?1:0}));
   }
   // ===== Platelets (Pooling 5 days / Treatment — بتاريخ العملية، بلا نقاط سحب) =====
