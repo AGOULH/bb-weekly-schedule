@@ -7135,12 +7135,13 @@ function ntRender(){
   const SRC={don:'Source: Wateen report. Sample Only is not counted.',drw:`Sources: List of donations and Discarded products. Totals for all staff. Collection reasons: ${TRACKED_DISCARD_CODES.join(', ')}, counted when the bag matches a draw at the same site.`,
     rec:'Source: List of Operations. Units are dated by donation date; units with no matching donation are dated by operation.',plt:'Source: List of Operations (Pooling and Treatment), by operation date.',
     iss:'Source: Delivered to outside, by delivery date. Every delivery row counts.'+(M.own?` <b>${fmtNum(M.own)}</b> units were issued by a site to its own hospital.`:'')+(M.inner?` <b>${fmtNum(M.inner)}</b> units went from one of the four sites to another and may be counted again when that site issues them.`:'')};
-  $('#ntOut').innerHTML=`<div class="alert info">الفترة: <b class="bidi-ltr">${dsPer(R)}</b> · الجهات: <b class="bidi-ltr">${dsEsc(M.siteLb)}</b></div>
-    <div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`
+  $('#ntOut').innerHTML=`<div class="alert info">الفترة: <b class="bidi-ltr">${dsPer(R)}</b> · الجهات: <b class="bidi-ltr">${dsEsc(M.siteLb)}</b></div>`
     +M.secs.map(s=>`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">${s.icon}</span>${s.title}</h3><div class="hint" style="margin:-6px 0 10px">${SRC[s.k]}</div>
       <div class="kpis">${s.cards.map(kpi).join('')}</div>${split(s)}
       ${s.abo&&Object.keys(s.abo).length?`<h3 style="margin-top:16px">🩸 Blood Group</h3>${dsAboTiles(s.abo,true)}`:''}
-      ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('');
+      ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('')
+    // (2026-12-30، طلب حسن) جدول الجهات آخر الصفحة بعد الأقسام
+    +`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`;
   ntTrend(M);
 }
 function ntTbl(M,print){
