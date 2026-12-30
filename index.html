@@ -1713,6 +1713,7 @@ const REPORT_SITE_LABEL={'2001F':'٢٠٠١F (المقر)','2001D':'٢٠٠١D (ا
 // أعطال معالجة لاحقة/تسريبات معدات (DKIT,NC14-NC21,NC23) لا علاقة لها بمن سحب الوحدة، ومخزون/انتهاء صلاحية (OVS).
 // هذا الأساس (وليس "الأعلى تكراراً") هو ما يُستخدم لحساب "نسبة الاستبعاد" ومعدّل كل موظف — لتحميل الموظف فقط ما هو فعلاً بسبب أسلوب سحبه.
 const TRACKED_DISCARD_CODES=['DLVO','NC22','NC11','DHVO','NC02','NC12'];
+const XNF_PROD='RED BLOOD CELL NON LEUCO-REDUCED', XNF_T='Expired Non-Filtered Blood Bags'; // (2026-12-30، طلب حسن) خانة المتلف Non-Filtered المنتهي الصلاحية حسب الفصيلة
 const DISCARD_RBC_PRODUCTS=['RED BLOOD CELLS','RED BLOOD CELL NON LEUCO-REDUCED','WHOLE BLOOD']; // المنتجات الوحيدة المحتسبة في المستبعدات، ورقم وحدة مكرر بينها = كيس واحد (parseDiscardedRows)
 const REPORT_STAFF_NAMES={ // من ملف "Donation & Discard Statistics" الذي زوّدنا به حسن — أسماء كاملة لـ٢٧ موظف سحب (منفصلة عن staff/{id})
   2649451:'Fahad Abdullah', 3821397:'Abbas Alnaserallah', 3838352:'Mahmoud Alwasi', 3843899:'Talal Al Saqri',
@@ -3203,7 +3204,7 @@ function parseDiscardedRows(rows){
   const header=rows[hi].map(h=>String(h).trim());
   const iDate=hIdx(header,'Discard Date'), iABO=hIdx(header,'ABORh'), iCode=hIdx(header,'Discard Code'), iDesc=hIdx(header,'Discard Description'), iUnit=hIdx(header,'Unit Number'), iProd=hIdx(header,'Product Description');
   if([iDate,iCode,iUnit].some(i=>i<0)) return null;
-  const out=[], seen={};
+  const out=[], seen={}, xs=new Set(); out.xnf=[]; // xnf: أكياس Non-Filtered منتهية الصلاحية (2026-12-30) — كل كيس مرة، قبل حذف التكرار أدناه
   for(let i=hi+1;i<rows.length;i++){
     const c=rows[i], dt=parseMonDate(String(c[iDate]||'').trim()); if(!dt) continue;
     const r={date:dt, abo:String(c[iABO]||'').trim(), code:String(c[iCode]||'').trim(), desc:String(c[iDesc]||'').trim(), unit:String(c[iUnit]||'').trim()};
@@ -3211,6 +3212,7 @@ function parseDiscardedRows(rows){
     // يُبقى السطر الذي سببه من TRACKED_DISCARD_CODES إن وُجد وإلا الأول
     // (2026-10-10، طلب حسن) التقرير للدم الكامل وكريات الدم الحمراء فقط — البلازما والصفائح وغيرها تُستبعد كلياً
     const prod=iProd<0?'':String(c[iProd]||'').trim().toUpperCase();
+    if(prod===XNF_PROD&&/expired/i.test(r.desc)&&!xs.has(r.unit)){ if(r.unit) xs.add(r.unit); out.xnf.push(r); }
     if(iProd>=0&&!DISCARD_RBC_PRODUCTS.includes(prod)){ out.otherRemoved=(out.otherRemoved||0)+1; continue; }
     if(r.unit){
       const j=seen[r.unit];
@@ -5457,7 +5459,7 @@ function dsRender(){
   const days=new Set(don.map(r=>r.d)).size;
   let h=`<div class="alert info">الفترة: <b class="bidi-ltr">${R.from===R.to?fmtDMY(R.from):fmtLbl(R.from,R.to)}</b> · نقطة السحب: <b>${siteLbl}</b>${byWho?` · موظفو السحب: <b dir="ltr">${dsWhoLbl()}</b>`:''}</div>`
     +(byWho&&!u2s?`<div class="alert warn">⚠️ فلتر موظفي السحب يحتاج ملف <b>List of donations</b> من «📥 رفع الملفات». بدونه يُفلتر قسم Draws فقط، وتُعرض Donors والوحدات المستلمة والمحضّرة لكل الموظفين.</div>`:'')
-    +(byWho?`<div class="hint">فلتر موظفي السحب يُطبَّق على Donors وDraws and Discarded Bags والوحدات المستلمة والمحضّرة (عبر رقم الكيس)، ولا يؤثر على Platelets وIssuing Units.</div>`:'');
+    +(byWho?`<div class="hint">فلتر موظفي السحب يُطبَّق على Donors وDraws and Discarded Bags والوحدات المستلمة والمحضّرة (عبر رقم الكيس)، ولا يؤثر على Expired Non-Filtered وPlatelets وIssuing Units.</div>`:'');
   // ===== 1) المتبرعون =====
   if(DS.w.length){
     const nWB=cnt(don,r=>r.t==='WB'), nPLT=cnt(don,r=>r.t==='PLT'), nPLS=cnt(don,r=>r.t==='PLS'), nSO=cnt(Ws,r=>r.t==='SO');
@@ -5574,6 +5576,15 @@ function dsRender(){
     ${items.every(it=>dsHidden.has(it.id))?'<div class="hint">No items selected. Choose items with the buttons above.</div>':''}
     <div class="hint">Each received or prepared unit is dated and assigned a site from its donation, found by bag number in the Wateen report. Units donated before the uploaded Wateen report starts (for example CRYO from older plasma) are dated by operation and appear only when all sites are selected. Use the site buttons above to see one site. Prepared counts the products of separation operations (SEP/SEP2/SEPR/SEPC), once per product per bag. <b>WHOLE BLOOD received = Separated (RBC Leuco-Reduced + Non Leuco-Reduced) + Discarded before Separation (DISC on WHOLE BLOOD) + Pending Separation.</b> The Female and Male cards for Discarded before Separation take the donor's gender from the Wateen report by bag number. Both are part of the total; bags missing from Wateen have no gender.</div></div>`;
   } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🧪</span>Received and Prepared Units</h3><div class="empty">Upload <b>List of Operations</b> on the 📥 upload page to show this section.</div></div>`;
+  // ===== Expired Non-Filtered (2026-12-30، طلب حسن): من Discarded products بتاريخ الاستبعاد؛ النقطة عبر رقم الكيس من Wateen =====
+  const xnf=REP_RAW?.dis?.xnf;
+  if(xnf){
+    const us={}, n={}; if(!allSites) DS.w.forEach(r=>{ if(r.u) us[r.u]=r.s; });
+    xnf.forEach(r=>{ if(inR(r.date)&&(allSites||siteOk(us[r.unit]))){ const g=dsAboKey(r.abo); n[g]=(n[g]||0)+1; } }); // كيس غير موجود في Wateen يظهر مع كل النقاط فقط
+    h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">⏳</span>${XNF_T}</h3>
+    <div class="hint" style="margin:-6px 0 10px">Source: Discarded products, by discard date. Product: Red blood cell Non Leuco-Reduced. Reason: Expired. Site: <b>${siteLblEn}</b>. Includes all staff.</div>
+    <div class="kpis">${xnfCards(n).map(c=>`<div class="kpi ${c.cls}"><span class="kic" aria-hidden="true">${c.ic}</span><div class="lb">${c.lb}</div><div class="vl">${c.vl}</div><div class="dt flat">${c.dt}</div></div>`).join('')}</div></div>`;
+  } else h+=`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">⏳</span>${XNF_T}</h3><div class="empty">Upload <b>Discarded products</b> on the 📥 upload page to show this section.</div></div>`;
   // ===== 3) الصفائح: Pooling 5 days (Iso Group) و Treatment — يومي، بلا توزيع على نقاط السحب =====
   if(DS.pool.length||DS.tre.length){
     const day={}, g=d=>day[d]=day[d]||{out:0,in:0,tp:0,ta:0}, aboOut={};
@@ -5686,9 +5697,9 @@ const IQT_AR=687/866;
 // إظهار/إخفاء الشعارين في رأس التقرير المُصدَّر (PDF/PPTX، والمحفوظ أيضاً) — لكل متصفح
 let dsLogos={moh:true,iqt:true,...LS.get('bb_ds_logos',{})};
 // (2026-10-26، طلب حسن) اختيار الأقسام التي تُطبع/تُصدَّر — مثلاً Donors وDraws فقط؛ فصائل القسم تتبع قسمها
-const DS_XSECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['plt','Platelets'],['iss','Issuing Units']];
+const DS_XSECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['exp',XNF_T],['plt','Platelets'],['iss','Issuing Units']];
 let dsXOff=new Set(LS.get('bb_ds_xsecs',[]));
-const dsSecKey=t=>/^Donors/.test(t)?'don':/^Draws/.test(t)?'drw':/^Received/.test(t)?'rec':/^Platelets/.test(t)?'plt':/^Issuing/.test(t)?'iss':'';
+const dsSecKey=t=>/^Donors/.test(t)?'don':/^Draws/.test(t)?'drw':/^Received/.test(t)?'rec':/^Expired/.test(t)?'exp':/^Platelets/.test(t)?'plt':/^Issuing/.test(t)?'iss':'';
 const dsXPick=secs=>secs.filter(s=>!dsXOff.has(dsSecKey(s.title)));
 // على الشاشة: القسم غير المحدد باهت (ولا يُطبع بـ ⌘P)، وزر «🖨️ طباعة القسم» بجانب عنوان كل قسم فيه بيانات
 function dsApplyX(){ $$('#dashOut > .card').forEach(c=>{ const h=c.querySelector('h3.ds-sec'); if(h) c.classList.toggle('ds-xoff',dsXOff.has(dsSecKey(h.textContent.replace(h.querySelector('.si')?.textContent||'','').trim()))); }); }
@@ -5760,13 +5771,17 @@ function dsExportModel(){
   }).flat().filter(s=>s&&(s.cards.length||(s.draws&&DS_DRAWS?.length)));
   return {R,secs,site:(allSites?'All sites':[...dsSites].map(x=>DS_SITES[x]).join(' + '))+(dsWho!=='all'?` · ${dsWhoLbl()}`:'')};
 }
+// لون ثابت لا gradient: معرّف gradient مكرر في قسم مخفي أثناء الطباعة يُفقد الشارة لونها (2026-12-30)
 // شارة الفصيلة في التقرير المُصدَّر: قطرة دم بلون القسم (السالبة ذهبية) والفصيلة بالأبيض — بنفس مقاس أيقونات البطاقات (تُحوَّل PNG في PPTX)
 const DS_NEG_C='#B07A24';
 const dsAboBadge=(g,c)=>{ const t=g.replace('-','−'), fs=t.length>2?8.6:10.4;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><defs><linearGradient id="ab${t.length}${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".82"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>`
-    +`<path d="M16 1.6c6 7.4 10.3 12.4 10.3 17.7a10.3 10.3 0 0 1-20.6 0C5.7 14 10 9 16 1.6z" fill="url(#ab${t.length}${c.slice(1)})"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M16 1.6c6 7.4 10.3 12.4 10.3 17.7a10.3 10.3 0 0 1-20.6 0C5.7 14 10 9 16 1.6z" fill="${c}"/>`
     +`<path d="M11.4 11.6c.8-1.7 1.8-3.2 3-4.7" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>`
     +`<text x="16" y="${21.2+(fs-10.4)*-0.1}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="${fs}" fill="#fff" letter-spacing="-.2">${t}</text></svg>`; };
+// بطاقات خانة Expired Non-Filtered: بطاقة لكل فصيلة + الإجمالي (صفحتا Donors والجهات الأربع). n: {'O+':عدد,…,'?':عدد}
+function xnfCards(n,note){ const tot=Object.values(n).reduce((a,b)=>a+b,0);
+  return [{cls:'',lb:'Total Expired Non-Filtered',vl:fmtNum(tot),dt:(n['?']?`${fmtNum(n['?'])} unknown blood group`:'All blood groups')+(note?`<br>${note}`:''),ic:DS_ICO.disc,rtl:false},
+    ...DS_ABO.map(g=>{ const v=n[g]||0, neg=g.endsWith('-'); return {cls:neg?'a':'',lb:`${g.replace('-','−')} · Rh ${neg?'Negative':'Positive'}`,vl:fmtNum(v),dt:tot?`${(v/tot*100).toFixed(1)}% of expired`:'',ic:dsAboBadge(g,neg?DS_NEG_C:'#8E2A43'),rtl:false}; })]; }
 const dsTone=cls=>/ds-bad/.test(cls)?'bad':/\bneg\b/.test(cls)?'neg':/\ba\b/.test(cls)?'a':/\bg\b/.test(cls)?'g':/\bn\b/.test(cls)?'n':'t';
 function dsPrintHead(M){
   const lg=(dsLogos.moh?MOH_LOGO_SVG:'')+(dsLogos.iqt?`<img src="${IQT_LOGO_PNG}" alt="اقتداء وعطاء">`:'');
@@ -5775,7 +5790,7 @@ function dsPrintHead(M){
     <div class="dsp-per"><div class="lb">Period · <span style="letter-spacing:0">الفترة</span></div><div class="v">${dsPer(M.R)}</div><div class="s">${M.siteLb||'Collection sites'}: ${M.site}${M.D?` · ${dsEsc(M.D.no)} v${dsEsc(M.D.ver)}`:''}</div></div></div>`;
 }
 function dsPrintSec(s){
-  const k=/^Donors|Blood Group$/.test(s.title)?'don':/^Draws/.test(s.title)?'drw':/^Received/.test(s.title)?'rec':/^Platelets/.test(s.title)?'plt':/^Issuing/.test(s.title)?'iss':'';
+  const k=/^Donors|Blood Group$/.test(s.title)?'don':/^(Draws|Expired)/.test(s.title)?'drw':/^Received/.test(s.title)?'rec':/^Platelets/.test(s.title)?'plt':/^Issuing/.test(s.title)?'iss':'';
   return `<div class="dsp-sec s-${k}" dir="${s.rtl?'rtl':'ltr'}"><div class="dsp-st"><span class="si">${s.icon}</span>${dsEsc(s.title)}</div>
     <div class="dsp-grid">${s.cards.map(c=>`<div class="dsp-card t-${dsTone(c.cls)}" dir="${c.rtl?'rtl':'ltr'}">${c.ic?`<div class="ic">${c.ic}</div>`:''}<div class="lb">${dsEsc(c.lb)}</div><div class="vl">${dsEsc(c.vl)}</div><div class="dt">${c.dt}</div></div>`).join('')}</div></div>`;
 }
@@ -5851,8 +5866,9 @@ function dspPrintOff(){
 window.addEventListener('afterprint',()=>{ if($('#dspPageStyle')) ['pointerdown','keydown'].forEach(e=>window.addEventListener(e,dspPrintOff,true)); });
 // تقسيم أقسام البطاقات (بلا Draws) على الصفحات: Donors + Received في الأولى، Platelets + Issuing في الثانية؛ الصفحة الفارغة تُحذف
 function dsPageGroups(main){
-  const p1=main.filter(s=>/^(Donors|Received)/.test(s.title)), p2=main.filter(s=>!p1.includes(s));
-  return [p1,p2].filter(g=>g.length);
+  const p1=main.filter(s=>/^(Donors|Received)/.test(s.title)), drw=main.some(s=>/^Draws/.test(s.title)); // Draws هنا = صفحة الجهات الأربع فقط
+  const p2=main.filter(s=>drw&&/^(Draws|Expired)/.test(s.title)), p3=main.filter(s=>!p1.includes(s)&&!p2.includes(s)); // (2026-12-30) Draws + Expired في صفحة مستقلة
+  return [p1,p2,p3].filter(g=>g.length);
 }
 // (2026-10-12، طلب حسن) محتوى كل ورقة يُصغَّر (zoom) حتى يتسع فوق سطر DONE BY؛ صفحات البطاقات تُكبَّر حتى 1.5 ثم تتمدد بطاقاتها لملء الورقة (2026-10-13)؛
 // والصفحة الثانية يُوزَّع فراغها على صفوف جدول الموظفين (خط 11.5px إن اتسع، وصف ≤ 34px) فينتهي الجدول فوق DONE BY مباشرة
@@ -6977,7 +6993,7 @@ const NT_SITES={2001:{lb:'Dammam Central Blood Bank',sh:'Dammam',col:'#1B3A6B'},
   2012:{lb:'Khafji General Hospital',sh:'Khafji',col:'#C8860A'},2013:{lb:'Qatif Central Hospital',sh:'Qatif',col:'#8E2A43'}}, NT_IDS=Object.keys(NT_SITES);
 const NT_LINK=`-01-15`; // عمليات أول 15 يوماً من السنة التالية (ملف _next) تُنسب لتبرعات آخر السنة
 let NT=null, ntMode='year', ntSel=new Set(NT_IDS), ntOff=new Set(LS.get('bb_nt_off',[])), ntChart=null, NT_M=null;
-const NT_SECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['plt','Platelets'],['iss','Issuing Units']];
+const NT_SECS=[['don','Donors'],['drw','Draws and Discarded Bags'],['rec','Received and Prepared Units'],['exp',XNF_T],['plt','Platelets'],['iss','Issuing Units']];
 
 /* ---- البناء والحفظ ---- */
 async function ntRows(files){ const out=[]; for(const f of files||[]) for(const r of await dsFileRows(f)) out.push(r); return out; } // الرئيسي أولاً؛ سطر رأس الملف الثاني بلا تاريخ فيُتجاهل
@@ -6994,6 +7010,7 @@ async function ntBuild(site,year,F){
   // المتلف: كل الأسباب = daAll؛ أسباب السحب الستة المطابقة لسحب من نفس الجهة = dt (نفس تعريف صفحة Donors)
   dis.forEach(r=>{ if(!inY(r.date)) return; add(r.date,'da'); const x=dm[r.unit]; if(!x||!x.staffId||!TRACKED_DISCARD_CODES.includes(r.code)) return;
     add(r.date,'dt'); if(x.f) add(r.date,'dtF'); const g=dsAboKey(r.abo); if(g.endsWith('-')) add(r.date,'dtN'); });
+  dis.xnf.forEach(r=>{ if(inY(r.date)) add(r.date,'e'+dsAboKey(r.abo)); });
   // الاستلام والتحضير بتاريخ التبرع (من Wateen) وإلا بتاريخ العملية — وكل وحدة في سنة واحدة فقط
   const dayOf=r=>{ const x=um[r.u]; if(x&&inY(x.d)) return x.d; if(!inY(r.d)) return null; return x&&+Y>ARC_FIRST&&x.d<`${Y}-01-01`&&r.d<=Y+NT_LINK?null:r.d; };
   ops.rec.forEach(r=>{ const d=dayOf(r); if(!d) return; add(d,'r'+r.k); if(r.k!=='WB') return; add(d,'w_'+r.st); const x=um[r.u]; if(r.st==='disc'&&x) add(d,x.f?'w_dF':'w_dM'); });
@@ -7001,7 +7018,7 @@ async function ntBuild(site,year,F){
   ops.pool.forEach(r=>{ if(!inY(r.d)) return; add(r.d,'k_'+r.k); if(r.k==='out') add(r.d,'q'+dsAboKey(r.a)); });
   ops.tre.forEach(r=>{ if(inY(r.d)) add(r.d,'t'+r.k); });
   iss.forEach(r=>{ if(!inY(r.d)) return; add(r.d,`x${r.p}|${r.c}`); add(r.d,`y${r.p}|${r.abo}`); if(r.cn) cn[r.c]=r.cn; });
-  return {days,cn};
+  return {v:2,days,cn}; // v2: فيها Expired Non-Filtered (e*)؛ ملف أقدم بلا v يُعرض «غير متوفر» لا صفراً
 }
 // أسماء الملفات من bb-update: NET_{site}_{year}_{don|wat|ops|dis|iss}[_prev|_next].xls — والجهة تُتحقق من رأس الملف نفسه
 async function ntStore(files){
@@ -7044,14 +7061,14 @@ async function ntLoad(){
     try{ const j=JSON.parse(await (await upGunz(m.d.toUint8Array())).text()), days={}, cn={}; // الكتابة في السحابة مفتوحة: أعداد فقط، ونصوص منظَّفة
       Object.entries(j.days||{}).forEach(([d,o])=>{ if(okD(d)) days[d]=Object.fromEntries(Object.entries(o).map(([k,v])=>[cleanTxt(k),Math.max(0,Math.trunc(+v)||0)])); });
       Object.entries(j.cn||{}).forEach(([k,v])=>cn[cleanTxt(k)]=cleanTxt(String(v)));
-      docs[id]={site:id.slice(0,4),year:+id.slice(5),from:m.from,to:m.to,added:cleanTxt(String(m.added||'')),days,cn}; }catch(e){ console.warn('siteStats',id,e); } }));
+      docs[id]={site:id.slice(0,4),year:+id.slice(5),from:m.from,to:m.to,added:cleanTxt(String(m.added||'')),v:Math.trunc(+j.v)||1,days,cn}; }catch(e){ console.warn('siteStats',id,e); } }));
   NT={docs};
 }
 function ntAdd(T,doc,f,t){ for(const [d,o] of Object.entries(doc.days)) if(d>=f&&d<=t) for(const k in o) T[k]=(T[k]||0)+o[k]; return T; }
 const ntSum=(site,R)=>{ const T={}; Object.values(NT.docs).forEach(x=>{ if(x.site===site) ntAdd(T,x,R.from,R.to); }); return T; };
 const ntPre=(T,p,fn)=>Object.entries(T).reduce((t,[k,v])=>t+(k[0]===p&&k.includes('|')&&fn(k.slice(1,k.lastIndexOf('|')),k.slice(k.lastIndexOf('|')+1))?v:0),0);
 const g0=(T,...ks)=>ks.reduce((t,k)=>t+(T[k]||0),0);
-const ntF={don:T=>g0(T,'WB','PLT','PLS'),fem:T=>g0(T,'fS','fN'),non:T=>g0(T,'mN','fN'),rec:T=>g0(T,'rWB','rAPH'),prep:T=>g0(T,'pFFP','pPLT','pRBCLR','pRBCNLR','pCRYO'),
+const ntF={exp:T=>g0(T,...DS_ABO.map(a=>'e'+a),'e?'),don:T=>g0(T,'WB','PLT','PLS'),fem:T=>g0(T,'fS','fN'),non:T=>g0(T,'mN','fN'),rec:T=>g0(T,'rWB','rAPH'),prep:T=>g0(T,'pFFP','pPLT','pRBCLR','pRBCNLR','pCRYO'),
   iss:T=>ntPre(T,'x',()=>true),sec:(T,c)=>ntPre(T,'x',(p,cl)=>(issueCls(cl)||'UNK')===c)};
 const ntPc=(n,t)=>t?(n/t*100).toFixed(1)+'%':'—';
 // جدول المقارنة: [قسم، [[مؤشر، دالة العدد، المقام (نسبة)]]]
@@ -7059,6 +7076,7 @@ const NT_ROWS={
   don:[['Total Donors',ntF.don],['Whole blood',T=>g0(T,'WB')],['Plateletpheresis',T=>g0(T,'PLT')],['Rh Negative',T=>g0(T,'neg')],['Male',T=>ntF.don(T)-ntF.fem(T)],['Female',ntF.fem],['Non-Saudi',ntF.non]],
   drw:[['Units Drawn',T=>g0(T,'dr')],['Discarded Bags (Collection Reasons)',T=>g0(T,'dt')],['Discard Rate',T=>g0(T,'dt'),T=>g0(T,'dr')],['Total Discarded (All Reasons)',T=>g0(T,'da')]],
   rec:[['Reception',ntF.rec],['Separated — WHOLE BLOOD',T=>g0(T,'w_sep')],['Discarded before Separation',T=>g0(T,'w_disc')],['Total Prepared Units',ntF.prep],['Red Blood Cells',T=>g0(T,'pRBCLR','pRBCNLR')],['PLATELETS',T=>g0(T,'pPLT')],['FRESH FROZEN PLASMA',T=>g0(T,'pFFP')],['CRYOPRECIPITATE',T=>g0(T,'pCRYO')]],
+  exp:[['Total Expired Non-Filtered',T=>T.xOk?ntF.exp(T):null],['Rh Negative',T=>T.xOk?DS_ABO.filter(a=>a.endsWith('-')).reduce((t,a)=>t+g0(T,'e'+a),0):null]],
   plt:[['Pools Prepared',T=>g0(T,'k_out')],['Treated — Pooled',T=>g0(T,'tPOOL')],['Treated — Apheresis',T=>g0(T,'tAPH')]],
   iss:[['Total Issued Units',ntF.iss],...Object.entries(ISSUE_CATS).map(([c,o])=>[o.lb,T=>ntF.sec(T,c)])]};
 
@@ -7092,7 +7110,10 @@ $('#ntSecChips').onclick=e=>{ const k=e.target.closest('button')?.dataset.k; if(
 /* ---- العرض ---- */
 // نموذج واحد للشاشة والتصدير: الأقسام ببطاقاتها + جدول الجهات
 function ntModel(sel=ntSel){
-  const R=ntRange(), ids=NT_IDS.filter(s=>sel.has(s)), by=Object.fromEntries(ids.map(s=>[s,ntSum(s,R)])), T={}; ids.forEach(s=>{ for(const k in by[s]) T[k]=(T[k]||0)+by[s][k]; });
+  const R=ntRange(), ids=NT_IDS.filter(s=>sel.has(s)), by=Object.fromEntries(ids.map(s=>[s,ntSum(s,R)])), T={}, xMiss=[];
+  // Expired Non-Filtered: سنوات محفوظة قبل إضافتها (v1) تُذكر ولا تُحسب صفراً
+  ids.forEach(s=>Object.values(NT.docs).forEach(x=>{ if(x.site!==s||x.from>R.to||x.to<R.from) return; if(x.v>=2) by[s].xOk=1; else xMiss.push(`${s} (${x.year})`); }));
+  ids.forEach(s=>{ for(const k in by[s]) T[k]=(T[k]||0)+by[s][k]; });
   const g=(...k)=>g0(T,...k), c=(cls,lb,n,dt,ic)=>({cls,lb,vl:typeof n==='number'?fmtNum(n):n,dt:dt||'',ic:DS_ICO[ic]||'',rtl:false}), pc=ntPc;
   const don=ntF.don(T), fem=ntF.fem(T), male=don-fem, days=new Set(Object.values(NT.docs).filter(x=>sel.has(x.site)).flatMap(x=>Object.keys(x.days).filter(d=>d>=R.from&&d<=R.to&&ntF.don(x.days[d])))).size;
   const abo=p=>Object.fromEntries([...DS_ABO,'?'].map(a=>[a,g(p+a)]).filter(x=>x[1]));
@@ -7112,6 +7133,7 @@ function ntModel(sel=ntSel){
       c('','Separated — WHOLE BLOOD',g('w_sep'),pc(g('w_sep'),wb)+' of received','sep'),c('n ds-bad','Discarded before Separation — WHOLE BLOOD',g('w_disc'),pc(g('w_disc'),wb)+' of received','disc'),
       c('a ds-bad','Discarded before Separation — Female',g('w_dF'),'','female'),c('n','Discarded before Separation — Male',g('w_dM'),'','male'),c('g','Pending Separation — WHOLE BLOOD',g('w_pend'),'','pend'),
       c('a','Total Prepared Units',prep,'','total'),c('','RBC — Leuco-Reduced',g('pRBCLR'),'','rbclr'),c('','RBC — Non Leuco-Reduced',g('pRBCNLR'),'','rbcnlr'),c('g','PLATELETS',g('pPLT'),'','plt'),c('n','FRESH FROZEN PLASMA',g('pFFP'),'','ffp'),c('a','CRYOPRECIPITATE',g('pCRYO'),'','cryo')]},
+    exp:{title:XNF_T,icon:'⏳',split:xMiss.length?null:ntF.exp,splitLb:'Expired non-filtered bags by site',cards:T.xOk?xnfCards(abo('e'),xMiss.length?`Not available: ${xMiss.join(', ')}`:''):[]},
     plt:{title:'Platelets',icon:'🟡',split:T=>g0(T,'k_out'),splitLb:'Pools prepared by site',cards:[c('','Pools Prepared',pools,'','pool'),c('g','Platelet Units Pooled',g('k_in'),pools?`${(g('k_in')/pools).toFixed(1)} units per pool`:'','plt'),c('n','Treated — Pooled',g('tPOOL'),pc(g('tPOOL'),pools)+' of pools','pool'),c('a','Treated — Apheresis',g('tAPH'),'','aph'),c('a','Rh Negative Pools',negP,pc(negP,pools)+' of pools','rhneg')]},
     iss:{title:'Issuing Units',icon:'🚚',abo:issAbo,of:'issued',split:ntF.iss,cards:[c('','Total Issued Units',iss,'','issue'),...Object.entries(ISSUE_CATS).map(([k,o])=>c(o.c,o.lb,ntF.sec(T,k),pc(ntF.sec(T,k),iss)+' of issued',o.ic)),...(unk?[c('ds-bad','Unclassified',unk,pc(unk,iss)+' of issued','unk')]:[]),
       ...prods.map(p=>{ const n=ntPre(T,'x',x=>x===p); return c('',p,n,pc(n,iss)+' of issued',(ISSUE_PRODS.find(x=>x[0]===p)||[])[1]); })]}};
@@ -7120,8 +7142,8 @@ function ntModel(sel=ntSel){
   const M1=mx('Product × Sector',colC.map(k=>[k,k==='UNK'?'Unclassified':ISSUE_CATS[k].lb]),(p,k)=>ntPre(T,'x',(q,cl)=>(p===null||q===p)&&(issueCls(cl)||'UNK')===k));
   const M2=mx('Product × Blood Group',colA.map(k=>[k,k==='?'?'Unknown':k]),(p,k)=>ntPre(T,'y',(q,a)=>(p===null||q===p)&&a===k));
   const secs=NT_SECS.filter(([k])=>!ntOff.has(k)).map(([k])=>({k,...S[k]}));
-  const tbl=secs.map(s=>({title:s.title,rows:NT_ROWS[s.k].map(([lb,fn,of])=>{ const f=of?t=>ntPc(fn(t),of(t)):t=>fmtNum(fn(t)); return [lb,...ids.map(i=>f(by[i])),f(T)]; })}));
-  return {R,ids,by,T,secs,tbl,iss,inner,own,M1,M2,siteLb:ids.length===NT_IDS.length?'All four sites':ids.map(s=>ids.length>1?NT_SITES[s].sh:NT_SITES[s].lb).join(' + ')};
+  const tbl=secs.map(s=>({title:s.title,rows:NT_ROWS[s.k].map(([lb,fn,of])=>{ const f=of?t=>ntPc(fn(t),of(t)):t=>{ const v=fn(t); return v==null?'–':fmtNum(v); }; return [lb,...ids.map(i=>f(by[i])),f(T)]; })}));
+  return {R,ids,by,T,xMiss,secs,tbl,iss,inner,own,M1,M2,siteLb:ids.length===NT_IDS.length?'All four sites':ids.map(s=>ids.length>1?NT_SITES[s].sh:NT_SITES[s].lb).join(' + ')};
 }
 function ntRender(){
   const M=NT_M=ntModel(), {R,ids}=M;
@@ -7136,11 +7158,12 @@ function ntRender(){
   const kpi=c=>`<div class="kpi ${c.cls}">${c.ic?`<span class="kic" aria-hidden="true">${c.ic}</span>`:''}<div class="lb">${dsEsc(c.lb)}</div><div class="vl">${c.vl}</div>${c.dt?`<div class="dt flat">${c.dt}</div>`:''}</div>`;
   const split=s=>ids.length>1&&s.split?`<h3 style="margin-top:14px">📍 ${s.splitLb||s.title+' by site'}</h3>${dsSplit(ids.map(i=>({lb:NT_SITES[i].sh,n:s.split(M.by[i]),col:NT_SITES[i].col})))||'<div class="hint">No units in this period.</div>'}`:'';
   const SRC={don:'Source: Wateen report. Sample Only is not counted.',drw:`Sources: List of donations and Discarded products. Totals for all staff. Collection reasons: ${TRACKED_DISCARD_CODES.join(', ')}, counted when the bag matches a draw at the same site.`,
-    rec:'Source: List of Operations. Units are dated by donation date; units with no matching donation are dated by operation.',plt:'Source: List of Operations (Pooling and Treatment), by operation date.',
+    rec:'Source: List of Operations. Units are dated by donation date; units with no matching donation are dated by operation.',exp:'Source: Discarded products, by discard date. Product: Red blood cell Non Leuco-Reduced. Reason: Expired.'+(M.xMiss.length?` <b>Not available yet for ${M.xMiss.join(', ')}</b>: the saved data was built before this section was added.`:''),
+    plt:'Source: List of Operations (Pooling and Treatment), by operation date.',
     iss:'Source: Delivered to outside, by delivery date. Every delivery row counts.'+(M.own?` <b>${fmtNum(M.own)}</b> units were issued by a site to its own hospital.`:'')+(M.inner?` <b>${fmtNum(M.inner)}</b> units went from one of the four sites to another and may be counted again when that site issues them.`:'')};
   $('#ntOut').innerHTML=`<div class="alert info">الفترة: <b class="bidi-ltr">${dsPer(R)}</b> · الجهات: <b class="bidi-ltr">${dsEsc(M.siteLb)}</b></div>`
     +M.secs.map(s=>`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">${s.icon}</span>${s.title}</h3><div class="hint" style="margin:-6px 0 10px">${SRC[s.k]}</div>
-      <div class="kpis">${s.cards.map(kpi).join('')}</div>${split(s)}
+      ${s.cards.length?`<div class="kpis">${s.cards.map(kpi).join('')}</div>`:'<div class="empty">Shown after the next data update.</div>'}${split(s)}
       ${s.abo&&Object.keys(s.abo).length?`<h3 style="margin-top:16px">🩸 Blood Group</h3>${dsAboTiles(s.abo,true)}`:''}
       ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('')
     // (2026-12-30، طلب حسن) جدول الجهات آخر الصفحة بعد الأقسام
@@ -7167,7 +7190,7 @@ async function ntOpen(){
 /* ---- التصدير: نفس تقرير Donors (dsExportPdf / dsExportPptx) بنموذج هذه الصفحة ---- */
 const ntFileName=M=>dsFileName(M.R).replace('Donors_Blood_Components',NT_NAME.replace(/ /g,'_')+(M.net.ids.length===1?`_${M.net.ids[0]}_${NT_SITES[M.net.ids[0]].sh}`:'')); // جهة واحدة: رمزها واسمها في اسم الملف
 function ntExportModel(M=NT_M){
-  const secs=M.secs.flatMap(s=>{ const b={title:s.title,icon:s.icon,cards:s.cards,draws:false,rtl:false}, a=s.abo||{}, tot=Object.values(a).reduce((x,y)=>x+y,0); if(!tot) return [b];
+  const secs=M.secs.filter(s=>s.cards.length).flatMap(s=>{ const b={title:s.title,icon:s.icon,cards:s.cards,draws:false,rtl:false}, a=s.abo||{}, tot=Object.values(a).reduce((x,y)=>x+y,0); if(!tot) return [b];
     return [b,{title:`${s.title} · Blood Group`,icon:'🩸',draws:false,rtl:false,cards:[...DS_ABO.map(g=>{ const n=a[g]||0, neg=g.endsWith('-'); return {cls:neg?'neg':'',lb:neg?'Rh Negative':'Rh Positive',vl:fmtNum(n),dt:`${ntPc(n,tot)} of ${s.of}`,ic:dsAboBadge(g,neg?DS_NEG_C:'#8E2A43'),rtl:false}; }),
       {cls:'',lb:'Total',vl:fmtNum(tot),dt:'All blood groups'+(a['?']?` · ${fmtNum(a['?'])} unknown`:''),ic:s.of==='issued'?DS_ICO.issue:DS_ICO.donors,rtl:false}]}]; });
   return {M:{R:M.R,secs,site:M.siteLb,siteLb:'Sites',net:M},draws:[]};
