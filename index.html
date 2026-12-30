@@ -7158,6 +7158,29 @@ function ntModel(sel=ntSel){
   const tbl=secs.map(s=>({title:s.title,rows:NT_ROWS[s.k].map(([lb,fn,of])=>{ const f=of?t=>ntPc(fn(t),of(t)):t=>{ const v=fn(t); return v==null?'–':fmtNum(v); }; return [lb,...ids.map(i=>f(by[i])),f(T)]; })}));
   return {R,ids,by,T,xMiss,secs,tbl,iss,inner,own,M1,M2,siteLb:ids.length===NT_IDS.length?'All four sites':ids.map(s=>ids.length>1?NT_SITES[s].sh:NT_SITES[s].lb).join(' + ')};
 }
+// (2026-12-30، طلب حسن) تصنيف أكواد الجهات غير المعروفة من هذه الصفحة: كل الأكواد في بيانات الجهات المختارة (كل السنوات)، لا الفترة المعروضة فقط
+function ntUnkHtml(ids){
+  const U={};
+  Object.values(NT.docs).forEach(x=>{ if(!ids.includes(x.site)) return; for(const o of Object.values(x.days)) for(const k in o){ if(k[0]!=='x'||!k.includes('|')) continue;
+    const c=k.slice(k.lastIndexOf('|')+1); if(issueCls(c)) continue; const u=U[c]=U[c]||{c,cn:'',n:0,s:{}}; u.n+=o[k]; u.s[x.site]=(u.s[x.site]||0)+o[k]; if(!u.cn&&x.cn[c]) u.cn=x.cn[c]; } });
+  const L=Object.values(U).sort((a,b)=>b.n-a.n); if(!L.length) return '';
+  return `<div class="iss-unk noprint"><h4>⚠️ ${L.length} client code${L.length>1?'s are':' is'} not classified</h4>
+    <div class="hint" style="margin:0 0 8px">Their units appear under <b>Unclassified</b>. Choose a sector and save. The choice applies to all years, to Donors and Blood Components, and to everyone using the site.</div>
+    <div style="overflow-x:auto"><table class="rk"><thead><tr><th>Code</th><th>Hospital</th><th>Issued by</th><th>Units (all years)</th><th>Sector</th></tr></thead><tbody>
+    ${L.map(u=>`<tr><td><b>${dsEsc(u.c)||'—'}</b></td><td class="nm">${dsEsc(u.cn)||'—'}</td><td>${Object.keys(u.s).sort().map(i=>`${i} ${NT_SITES[i].sh} (${fmtNum(u.s[i])})`).join('<br>')}</td><td>${fmtNum(u.n)}</td><td>${u.c?`<select class="inp" data-ntcode="${dsEsc(u.c)}" aria-label="Sector for ${dsEsc(u.c)}"><option value="">— choose —</option>${Object.entries(ISSUE_CATS).map(([k,o])=>`<option value="${k}">${o.lb}</option>`).join('')}</select>`:'No code in file'}</td></tr>`).join('')}
+    </tbody></table></div><div style="margin-top:8px"><button class="btn sm" id="ntSaveCls">💾 Save classification</button></div></div>`;
+}
+async function ntSaveCls(){
+  const add={}; $$('[data-ntcode]').forEach(s=>{ if(s.value) add[s.dataset.ntcode]=s.value; });
+  const n=Object.keys(add).length; if(!n){ toast('اختر التصنيف أولاً'); return; }
+  const b=$('#ntSaveCls'); b.disabled=true;
+  try{
+    const cur=CLOUD?await db.fs.getDoc(db.fs.doc(db.d,'settings','issueClients')):null; // آخر نسخة أولاً حتى لا يُمحى تصنيف حُفظ من جهاز آخر
+    const map={...ISSUE_USER,...(cur?.data()?.map||{}),...add};
+    await cloudSet('settings','issueClients',{map}); ISSUE_USER=map;
+    toast(`تم حفظ تصنيف ${n} كود ✓`); ntRender(); if(DS) dsRender();
+  }catch(e){ console.warn('ntSaveCls',e); b.disabled=false; toast('⛔ لم يُحفظ التصنيف: '+(e.code||e.message)); }
+}
 function ntRender(){
   const M=NT_M=ntModel(), {R,ids}=M;
   $$('#ntModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===ntMode));
@@ -7177,11 +7200,12 @@ function ntRender(){
     iss:'Source: Delivered to outside, by delivery date. Every delivery row counts.'+(M.own?` <b>${fmtNum(M.own)}</b> units were issued by a site to its own hospital.`:'')+(M.inner?` <b>${fmtNum(M.inner)}</b> units went from one of the four sites to another and may be counted again when that site issues them.`:'')};
   $('#ntOut').innerHTML=`<div class="alert info">الفترة: <b class="bidi-ltr">${dsPer(R)}</b> · الجهات: <b class="bidi-ltr">${dsEsc(M.siteLb)}</b></div>`
     +M.secs.map(s=>`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">${s.icon}</span>${s.title}</h3><div class="hint" style="margin:-6px 0 10px">${SRC[s.k]}</div>
-      ${s.cards.length?`<div class="kpis">${s.cards.map(kpi).join('')}</div>`:'<div class="empty">Shown after the next data update.</div>'}${split(s)}
+      ${s.k==='iss'?ntUnkHtml(ids):''}${s.cards.length?`<div class="kpis">${s.cards.map(kpi).join('')}</div>`:'<div class="empty">Shown after the next data update.</div>'}${split(s)}
       ${s.abo&&Object.keys(s.abo).length?`<h3 style="margin-top:16px">🩸 Blood Group</h3>${dsAboTiles(s.abo,true)}`:''}
       ${s.k==='iss'&&M.iss?`<h3 style="margin-top:16px">🏥 Product × Sector</h3>${dsMxHtml(M.M1,false)}<h3 style="margin-top:16px">🩸 Product × Blood Group</h3>${dsMxHtml(M.M2,false)}`:''}</div>`).join('')
     // (2026-12-30، طلب حسن) جدول الجهات آخر الصفحة بعد الأقسام
     +`<div class="card ds-ltr" dir="ltr"><h3 class="ds-sec"><span class="si">🌐</span>Sites Overview</h3><div style="overflow-x:auto">${ntTbl(M,false)}</div>${ids.length>1&&!ntOff.has('don')?'<h3 style="margin-top:16px">📈 Donors Trend</h3><div class="chartbox" style="height:240px"><canvas id="ntTrend"></canvas></div>':''}</div>`;
+  $('#ntSaveCls')?.addEventListener('click',ntSaveCls);
   ntTrend(M);
 }
 function ntTbl(M,print){
@@ -7198,7 +7222,8 @@ function ntTrend(M){
 }
 async function ntOpen(){
   $('#pg-net').append($('#dsPrint'));
-  if(NT) return; $('#ntCov').textContent='⏳ جاري تحميل بيانات الجهات…';
+  if(NT){ if(NT_M) ntRender(); return; } // قد يكون التصنيف تغيّر من صفحة Donors
+  $('#ntCov').textContent='⏳ جاري تحميل بيانات الجهات…';
   try{ await ntLoad(); ntFill(); }catch(e){ console.warn('ntLoad',e); $('#ntCov').textContent='⚠️ تعذّر تحميل بيانات الجهات: '+e.message; }
 }
 /* ---- التصدير: نفس تقرير Donors (dsExportPdf / dsExportPptx) بنموذج هذه الصفحة ---- */
