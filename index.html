@@ -110,6 +110,8 @@ input,select{font-family:inherit}
 .prebar .pb-h{font-weight:800}
 .prebar .pb-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-top:9px;margin-top:9px;border-top:1px solid rgba(200,134,10,.35)}
 .prebar .pb-x{color:var(--bad);font-weight:700}
+.prebar label{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.prebar .inp{padding:6px 9px}
 .prebar .pb-a{display:flex;gap:8px;margin-inline-start:auto}
 .wkband{background:var(--navy);color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 2px 8px rgba(27,58,107,.18)}
 .wkband .lb{font-size:11.5px;color:#bcd0ec;font-weight:700}
@@ -1946,24 +1948,47 @@ function renderLeaveInfo(w){
     +onDm.map(x=>`<b>${x.s.name}</b> <span dir="ltr">(${x.d.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')})</span>`).join('، '):'');
 }
 // (طلب حسن 2027-01-01) شريط الحجوزات المبدئية غير المعتمدة المتداخلة مع الأسبوع المعروض — تُعتمد قبل وضع الجدول
+let pbEdit=null; // الحجز المفتوح للتعديل داخل الشريط
 function renderPrelimBar(w){
   const el=$('#prelimBar');
   const list=lvArr(PRELIM).filter(p=>STAFF[p.staffId]?.active&&p.start<=w.dateTo&&p.end>=w.dateFrom).sort((a,b)=>a.start.localeCompare(b.start));
   el.hidden=!list.length;
   el.innerHTML=!list.length?'':`<div class="pb-h">⏳ إجازات محجوزة لم تُعتمد بعد ضمن هذا الأسبوع (${list.length}) — أكّد اعتمادها قبل وضع الجدول</div>`
     +list.map(p=>{
+      if(p.id===pbEdit) return `<div class="pb-r" data-pbrow><b dir="ltr">${sName(p.staffId)}</b>`
+        +`<label>النوع <select class="inp" data-f="type">${Object.entries(LV_TYPES).map(([k,v])=>`<option value="${k}" ${k===(p.type||'annual')?'selected':''}>${v}</option>`).join('')}</select></label>`
+        +`<label>من <input type="date" class="inp" data-f="start" value="${p.start}"></label><label>إلى <input type="date" class="inp" data-f="end" value="${p.end}"></label>`
+        +`<span class="pb-a"><button class="btn teal sm" data-pb="save" data-id="${p.id}">💾 حفظ التعديل</button><button class="btn ghost sm" data-pb="cancel" data-id="${p.id}">إلغاء</button></span></div>`;
       const sp=leaveSpan(p.staffId,w.dateFrom,w.dateTo,[p]), ov=lvFindOverlap(lvArr(LEAVES),p.staffId,p.start,p.end,null);
       return `<div class="pb-r"><b dir="ltr">${sName(p.staffId)}</b><span>${LV_TYPES[p.type]||'سنوية'}</span><span dir="ltr">${p.start} → ${p.end}</span>`
         +`<span>${sp.full?'⛔ الأسبوع كامل':sp.days?`🕐 ${sp.days} يوم عمل من هذا الأسبوع`:'🕐 الجمعة/السبت فقط'}</span>`
         +(ov?`<span class="pb-x">⚠️ يتعارض مع إجازة معتمدة <span dir="ltr">(${ov.start} → ${ov.end})</span></span>`:'')
-        +`<span class="pb-a">${ov?'':`<button class="btn teal sm" data-pb="ok" data-id="${p.id}">✅ اعتماد</button>`}<button class="btn ghost sm" data-pb="open" data-id="${p.id}">✏️ تعديل الحجز</button></span></div>`;
+        +`<span class="pb-a">${ov?'':`<button class="btn teal sm" data-pb="ok" data-id="${p.id}">✅ اعتماد</button>`}<button class="btn ghost sm" data-pb="edit" data-id="${p.id}">✏️ تعديل</button><button class="btn danger sm" data-pb="del" data-id="${p.id}">🗑️ حذف</button></span></div>`;
     }).join('');
 }
 $('#prelimBar').onclick=async e=>{
   const b=e.target.closest('[data-pb]'); if(!b) return;
-  if(b.dataset.pb==='open'){ $('.navbtn[data-pg="leaves"]').click(); lvSw('prelim'); lvOpenEditPrelim(b.dataset.id); return; }
+  const act=b.dataset.pb, id=b.dataset.id, old=PRELIM[id];
+  if(act==='edit'||act==='cancel'){ pbEdit=act==='edit'?id:null; renderPrelimBar(WEEKS[curWeek]); $('#prelimBar [data-f="start"]')?.focus(); return; }
+  if(!old){ renderPrelimBar(WEEKS[curWeek]); return; }
+  let next;
+  if(act==='save'){
+    const v=f=>b.closest('[data-pbrow]').querySelector(`[data-f="${f}"]`).value;
+    next={...old,type:v('type'),start:v('start'),end:v('end')};
+    if(!next.start||!next.end){ toast('⚠️ حدّد تاريخ البداية والنهاية'); return; }
+    if(next.start>next.end){ toast('⚠️ تاريخ البداية بعد تاريخ النهاية'); return; }
+  }
   b.disabled=true;
-  try{ await lvApprovePrelim(b.dataset.id); }catch(err){ toast('⚠️ '+err.message); }
+  try{
+    if(act==='ok') await lvApprovePrelim(id);
+    if(act==='del') await lvDelPrelim(id);
+    if(act==='save'){
+      await lvPutPrelim(id,next); pbEdit=null; lvRenderPrelim();
+      const w=WEEKS[curWeek], out=next.start>w.dateTo||next.end<w.dateFrom;
+      const conf=lvFindOverlap(lvArr(LEAVES),next.staffId,next.start,next.end,null)||lvFindOverlap(lvArr(PRELIM),next.staffId,next.start,next.end,id);
+      toast(conf?`⚠️ حُفظ التعديل، لكن توجد إجازة أو حجز آخر لـ ${sName(next.staffId)} في نفس التواريخ`:out?'✅ تم تعديل الحجز — صار خارج هذا الأسبوع':'✅ تم تعديل الحجز');
+    }
+  }catch(err){ if(act!=='ok') PRELIM[id]=old; toast('⚠️ '+err.message); } // فشل الحفظ: يبقى الحجز كما كان
   if(WEEKS[curWeek]) renderSheet(); // المعتمد يصير إجازة رسمية فتتحدّث قوائم التكليف فوراً
 };
 $('#refreshLeaveBtn').onclick=async()=>{ try{ await loadLeaves(); }catch(e){ toast('⚠️ '+e.message); return; } renderSheet(); toast('🏖️ تم تحديث بيانات الإجازات'); };
