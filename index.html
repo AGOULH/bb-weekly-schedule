@@ -106,6 +106,11 @@ input,select{font-family:inherit}
 .nm{text-align:right}
 .bidi-ltr{direction:ltr;unicode-bidi:embed}
 #resWeekPick,#apxPick{text-align:right}
+.prebar{background:#FFF4D6;border:1px solid var(--gold);border-inline-start:6px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:16px;color:var(--ink)}
+.prebar .pb-h{font-weight:800}
+.prebar .pb-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-top:9px;margin-top:9px;border-top:1px solid rgba(200,134,10,.35)}
+.prebar .pb-x{color:var(--bad);font-weight:700}
+.prebar .pb-a{display:flex;gap:8px;margin-inline-start:auto}
 .wkband{background:var(--navy);color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 2px 8px rgba(27,58,107,.18)}
 .wkband .lb{font-size:11.5px;color:#bcd0ec;font-weight:700}
 .wkband .dt{font-family:Arial,sans-serif;direction:ltr;font-size:17px;font-weight:900;letter-spacing:.2px}
@@ -988,6 +993,7 @@ table.rk.iss-mx tr:not(.sub):not(.tot):hover td.nm{background:var(--row-a)}
     </div>
   </div>
   <div class="wkband noprint" id="wkBandSched"></div>
+  <div class="prebar noprint" id="prelimBar" role="status" hidden></div>
   <div class="card noprint">
     <div class="row">
       <div class="field"><label for="wFrom">من تاريخ</label><input type="date" class="inp" id="wFrom"></div>
@@ -1822,8 +1828,8 @@ function isOnLeave(staffId,dateFrom,dateTo){
   return Object.values(LEAVES).find(l=>l.staffId===staffId && l.start<=dateTo && l.end>=dateFrom) || null;
 }
 // (طلب حسن 2026-10-17) أيام الإجازة ضمن الأسبوع: أيام العمل الأحد–الخميس التي تغطيها أي إجازة للموظف؛ full = كل أيام العمل
-function leaveSpan(staffId,dateFrom,dateTo){
-  const ls=Object.values(LEAVES).filter(l=>l.staffId===staffId && l.start<=dateTo && l.end>=dateFrom);
+function leaveSpan(staffId,dateFrom,dateTo,src=LEAVES){
+  const ls=Object.values(src).filter(l=>l.staffId===staffId && l.start<=dateTo && l.end>=dateFrom);
   if(!ls.length) return null;
   let work=0, off=0;
   for(let d=new Date(dateFrom+'T00:00:00Z'); d.toISOString().slice(0,10)<=dateTo; d.setUTCDate(d.getUTCDate()+1)){
@@ -1887,7 +1893,7 @@ function renderSheet(){
   renderWkBand('#wkBandSched');
   $('#shBody').innerHTML=TASKS.map((t,i)=>`<tr data-tid="${t.id}"><td class="num">${i+1}</td><td class="task">${t.name}</td>${rowCells(t)}</tr>`).join('');
   $$('#shBody tr').forEach(tr=>bindRow(tr,TASKS.find(t=>t.id===tr.dataset.tid)));
-  renderLeaveInfo(w);
+  renderLeaveInfo(w); renderPrelimBar(w);
   $('#printBtn').onclick=()=>{ const old=document.title; document.title=`Weekly_Schedule_${w.label.replace(/ /g,'_')}`; window.print(); setTimeout(()=>document.title=old,700); };
   $('#xlsSchedBtn').onclick=()=>schedExportXlsx(w).catch(e=>toast('⚠️ تعذّر تصدير Excel: '+e.message));
 }
@@ -1939,6 +1945,27 @@ function renderLeaveInfo(w){
     +(onDm.length?'🏥 مناوبون في مركز دمي ضمن هذا الأسبوع (مستبعدون تلقائياً من قوائم التكليف): '
     +onDm.map(x=>`<b>${x.s.name}</b> <span dir="ltr">(${x.d.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')})</span>`).join('، '):'');
 }
+// (طلب حسن 2027-01-01) شريط الحجوزات المبدئية غير المعتمدة المتداخلة مع الأسبوع المعروض — تُعتمد قبل وضع الجدول
+function renderPrelimBar(w){
+  const el=$('#prelimBar');
+  const list=lvArr(PRELIM).filter(p=>STAFF[p.staffId]?.active&&p.start<=w.dateTo&&p.end>=w.dateFrom).sort((a,b)=>a.start.localeCompare(b.start));
+  el.hidden=!list.length;
+  el.innerHTML=!list.length?'':`<div class="pb-h">⏳ إجازات محجوزة لم تُعتمد بعد ضمن هذا الأسبوع (${list.length}) — أكّد اعتمادها قبل وضع الجدول</div>`
+    +list.map(p=>{
+      const sp=leaveSpan(p.staffId,w.dateFrom,w.dateTo,[p]), ov=lvFindOverlap(lvArr(LEAVES),p.staffId,p.start,p.end,null);
+      return `<div class="pb-r"><b dir="ltr">${sName(p.staffId)}</b><span>${LV_TYPES[p.type]||'سنوية'}</span><span dir="ltr">${p.start} → ${p.end}</span>`
+        +`<span>${sp.full?'⛔ الأسبوع كامل':sp.days?`🕐 ${sp.days} يوم عمل من هذا الأسبوع`:'🕐 الجمعة/السبت فقط'}</span>`
+        +(ov?`<span class="pb-x">⚠️ يتعارض مع إجازة معتمدة <span dir="ltr">(${ov.start} → ${ov.end})</span></span>`:'')
+        +`<span class="pb-a">${ov?'':`<button class="btn teal sm" data-pb="ok" data-id="${p.id}">✅ اعتماد</button>`}<button class="btn ghost sm" data-pb="open" data-id="${p.id}">✏️ تعديل الحجز</button></span></div>`;
+    }).join('');
+}
+$('#prelimBar').onclick=async e=>{
+  const b=e.target.closest('[data-pb]'); if(!b) return;
+  if(b.dataset.pb==='open'){ $('.navbtn[data-pg="leaves"]').click(); lvSw('prelim'); lvOpenEditPrelim(b.dataset.id); return; }
+  b.disabled=true;
+  try{ await lvApprovePrelim(b.dataset.id); }catch(err){ toast('⚠️ '+err.message); }
+  if(WEEKS[curWeek]) renderSheet(); // المعتمد يصير إجازة رسمية فتتحدّث قوائم التكليف فوراً
+};
 $('#refreshLeaveBtn').onclick=async()=>{ try{ await loadLeaves(); }catch(e){ toast('⚠️ '+e.message); return; } renderSheet(); toast('🏖️ تم تحديث بيانات الإجازات'); };
 // (طلب حسن 2026-10-10) DR وDR Cover لا يجتمعان لنفس الموظف في نفس الأسبوع — المكلَّف بإحداهما لا يظهر خياراً في الأخرى
 const EXCL_PAIR={t4:'t5',t5:'t4'};
